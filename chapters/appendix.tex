@@ -290,21 +290,10 @@ Alternatively, a \texttt{conda} environment file (\texttt{environment.yml}) is p
 
 \subsection{Computational Requirements}
 
-All analyses run on a standard laptop without GPU acceleration:
+All analyses were run on a standard laptop without GPU acceleration:
 \begin{itemize}
-\item \textbf{Hardware:} Intel Core i7-10750H CPU (6 cores, 2.6 GHz base, 5.0 GHz turbo), 16 GB RAM
-\item \textbf{Operating system:} Ubuntu 22.04 LTS (also tested on macOS and Windows 10)
+\item \textbf{Hardware:} MacBook M4 Air, 16 GB RAM
 \end{itemize}
-
-\textbf{Runtime benchmarks:}
-\begin{itemize}
-\item Full pipeline (45 participants, $\sim$10 days each): Approximately 8 minutes wall-clock time
-\item Event detection on a single participant ($\sim$10 days of CGM): $<2$ seconds
-\item PPGR feature extraction (716 events): $<1$ minute
-\item UMAP + K-means phenotyping (716 events): $<1$ minute
-\end{itemize}
-
-These runtimes make the method suitable for real-time or near-real-time deployment in monitoring applications.
 
 
 \subsection{Reproducibility Artifacts}
