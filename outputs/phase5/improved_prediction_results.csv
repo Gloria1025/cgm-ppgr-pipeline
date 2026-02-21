@@ -1,0 +1,25 @@
+Model,CV Accuracy (mean),CV Accuracy (std),N Features,Grouping Method
+Combined + Variability (FULL) (Random Forest),0.6666666666666666,0.09938079899999065,36,HbA1c
+Combined (no variability) (Random Forest),0.6444444444444445,0.04444444444444442,29,HbA1c
+PPGR-aggregate (Logistic Regression),0.6,0.11331154474650633,21,HbA1c
+Combined (no variability) (Logistic Regression),0.6,0.08888888888888888,29,HbA1c
+Baseline-only (Logistic Regression),0.5777777777777778,0.10886621079036346,5,HbA1c
+Baseline + Variability (Random Forest),0.5777777777777778,0.12957670877434002,12,HbA1c
+PPGR + Variability (Logistic Regression),0.5555555555555556,0.12171612389003691,28,HbA1c
+PPGR + Variability (Random Forest),0.5555555555555556,0.12171612389003693,28,HbA1c
+Combined + Variability (FULL) (Logistic Regression),0.5111111111111112,0.11331154474650633,36,HbA1c
+Baseline-only (Random Forest),0.48888888888888893,0.0888888888888889,5,HbA1c
+PPGR-aggregate (Random Forest),0.48888888888888893,0.0888888888888889,21,HbA1c
+Baseline + Variability (Logistic Regression),0.4444444444444445,0.07027283689263067,12,HbA1c
+PPGR + Variability (Logistic Regression),0.6,0.16629588385661961,28,Fasting Glucose
+Combined (no variability) (Logistic Regression),0.6,0.05443310539518171,29,Fasting Glucose
+Baseline-only (Logistic Regression),0.5777777777777777,0.08314794192830981,5,Fasting Glucose
+Baseline + Variability (Logistic Regression),0.5777777777777777,0.08314794192830981,12,Fasting Glucose
+PPGR-aggregate (Logistic Regression),0.5777777777777777,0.19116278371205836,21,Fasting Glucose
+Combined + Variability (FULL) (Random Forest),0.5777777777777777,0.08314794192830981,36,Fasting Glucose
+Combined + Variability (FULL) (Logistic Regression),0.5555555555555556,0.07027283689263066,36,Fasting Glucose
+Baseline + Variability (Random Forest),0.5111111111111111,0.13333333333333333,12,Fasting Glucose
+Combined (no variability) (Random Forest),0.5111111111111111,0.0888888888888889,29,Fasting Glucose
+PPGR + Variability (Random Forest),0.48888888888888893,0.0888888888888889,28,Fasting Glucose
+Baseline-only (Random Forest),0.4888888888888888,0.16629588385661961,5,Fasting Glucose
+PPGR-aggregate (Random Forest),0.4444444444444445,0.07027283689263067,21,Fasting Glucose

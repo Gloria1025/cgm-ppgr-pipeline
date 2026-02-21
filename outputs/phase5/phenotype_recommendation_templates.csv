@@ -1,0 +1,4 @@
+phenotype,conditions,suggestion,avg_carbs,mean_hour,group_diabetes_pct
+P2,"phenotype_P2_share >= 0.40 and matched_hour_bucket in {Dinner, Late}","Highlight ""High evening load"" risk; recommend earlier meal timing, reduce total carbs/fat or split dinner into smaller portions.",56.8,13.0,0.13278008298755187
+P1,"phenotype_P1_share >= 0.45 and matched_hour_bucket in {Dinner, Late}",Persistent slow-return curves; encourage post-dinner walk or move dinner earlier; monitor late-night snacking.,60.4,11.6,0.47474747474747475
+P0,phenotype_P0_share >= 0.60 and risk_score <= 1,"Balanced PPGR profile; reinforce current habits and share best practices (meal timing, moderate macros, hydration).",66.1,13.3,0.41155234657039713

@@ -1,0 +1,147 @@
+\chapter{Background and Preliminary Studies}
+\label{ch:relatedwork}
+
+\section{Problem Formulations and Evaluation Protocols}
+\label{sec:rw_protocols}
+
+Prior work related to this thesis can be grouped into two closely connected tasks: (i) detecting eating events (meal or ingestive activity) from biosignals, and (ii) characterizing postprandial glucose responses (PPGRs) once events are identified. These tasks are often evaluated together, but they differ in primary objectives: detection emphasizes timely and reliable event identification, whereas PPGR characterization emphasizes reproducible curve extraction and interpretable summaries \cite{Brummer2024ScopingReview}.
+
+A recurring difficulty is that ``ground truth'' for eating is not consistently measured. Depending on study design, meal timing may come from direct observation or tightly controlled protocols, participant self-report via diet logs/apps, or proxies such as meal announcements and insulin boluses in diabetes cohorts \cite{Brummer2024ScopingReview}. Each option implies different levels of timing noise and missingness. In free-living settings, self-report is scalable but error-prone; in AP settings, announcements/boluses are convenient signals but may not represent naturalistic eating behavior and can confound early glucose dynamics. This heterogeneity motivates careful protocol specification and conservative interpretation of cross-paper comparisons.
+
+Even with labeled meals, studies differ in what constitutes a detectable event and how detections are matched. Some works target \emph{meal onset} as a single event time, while others cast the task as \emph{window classification} (whether a recent horizon contains eating) \cite{Brummer2024ScopingReview}. In event-based formulations, practical rules such as refractory periods, merging of nearby alarms, and snack handling can substantially alter measured precision and false-positive rates. A key implication is that reported performance is inseparable from the event definition and matching rule used.
+
+Commonly reported metrics include sensitivity/recall, specificity, precision, F1-score, and AUC measures. For real-time applications, operational measures such as false positives per day (FP/day) and detection delay are often more informative than aggregate accuracy alone \cite{Brummer2024ScopingReview}. The scoping review reports a wide range of detection delays (on the order of tens of minutes), reflecting both the physiological lag of postprandial glucose and methodological differences \cite{Brummer2024ScopingReview}. In practice, earlier detection usually increases false alarms, creating an inherent latency--alarm trade-off that must be made explicit.
+
+\section{Datasets and Evaluation Settings}
+\label{sec:rw_datasets}
+
+The choice of dataset and study setting strongly shapes what claims can be made about meal-related CGM algorithms. Across the literature, several recurring ``benchmark paradigms'' appear, each offering different trade-offs between label quality, ecological validity, and clinical relevance.
+These differences contribute to substantial heterogeneity in protocols and reported performance, making cross-study comparisons non-trivial \cite{Brummer2024ScopingReview}.
+
+\subsection{Large-scale precision-nutrition cohorts (PPGR prediction and personalization)}
+Some of the most influential PPGR benchmarks come from large precision-nutrition cohorts that collect CGM alongside rich contextual data (e.g., dietary records and individual characteristics).
+Zeevi et al.\ \cite{Zeevi2015Cell} analyzed an 800-participant cohort and demonstrated pronounced inter-individual variability in PPGR to similar meals, providing an early large-scale foundation for personalized PPGR modeling. The PREDICT 1 study further expanded the scale and scope of postprandial phenotyping by measuring high-resolution postprandial responses in a large UK cohort under both
+clinical and at-home settings \cite{Berry2020Predict1}. These cohorts are valuable for studying PPGR heterogeneity and personalization, but they often rely on structured meal recording and/or controlled components, which may not reflect the noise and missingness typical of purely free-living logging.
+
+\subsection{Free-living CGM paired with meal logs (ecological validity for detection + PPGR extraction)}
+A second paradigm uses free-living CGM with self-reported meal logs as approximate reference. 
+Such datasets are particularly relevant for end-to-end pipelines because they support both (1) meal/event detection evaluation (with tolerance windows), and (2) nutrition-stratified PPGR analysis when macronutrient fields are available. A representative public dataset in this category is CGMacros \cite{Das2025CGMacros}, which was explicitly released to support research on meal detection and PPGR modeling in a mixed glycemic-status cohort under free-living conditions.
+A key limitation of this paradigm is imperfect ground truth: meal times can be offset, entries may be missing, and nutrient estimates are approximate. Therefore, reported results depend strongly on protocol choices such as matching windows and exclusion rules \cite{Brummer2024ScopingReview}.
+
+\subsection{Type 1 diabetes technology datasets (CGM + insulin for forecasting and unannounced events)}
+For type 1 diabetes (T1D), several widely used benchmarks include CGM with insulin delivery records and related self-management signals. The OhioT1DM dataset was released to support blood glucose prediction research and provides time-aligned CGM, insulin, physiological sensor signals, and
+self-reported life-event data \cite{Marling2020OhioT1DM}. More recently, the DiaTrend dataset released CGM and insulin pump data from a larger number of T1D participants, enabling broader development of analytic solutions in outpatient diabetes technology settings \cite{Prioleau2023DiaTrend}.
+These datasets are valuable for modeling glucose dynamics under insulin therapy and for studying unannounced meals or adverse events; however, they represent a different clinical population and often target forecasting/control rather than nutrition-focused PPGR characterization.
+
+\subsection{Multimodal wearable datasets (CGM plus physiological sensors)}
+Some datasets include additional wearable modalities (e.g., ECG, respiration, accelerometry) together with glucose measurements to support non-invasive detection of glycemic events or context inference.
+For example, the open D1NAMO dataset provides multimodal wearable signals paired with glucose measurements in non-clinical conditions \cite{Dubosson2018D1NAMO}. Multimodal datasets are useful for studying confounding factors such as physical activity, stress, or sleep, but their sensor suites, sampling rates, and participant populations differ substantially across studies, again complicating direct benchmarking.
+
+\subsection{Community-contributed real-world datasets (scale with heterogeneous behavior)}
+Finally, community-contributed datasets from open-source ecosystems can offer substantially larger scale and reflect real-world behavior under diverse routines and device configurations. The OpenAPS Data Commons, donated by users of open-source automated insulin delivery systems, has been used for large-scale analysis of CGM and insulin-related outcomes \cite{Shahid2022OpenAPS}.
+While these resources provide unique scale, they typically feature heterogeneous logging practices and device configurations, and access may be controlled due to privacy considerations.
+
+\subsection{Implications for reproducible evaluation in this thesis}
+Taken together, existing benchmarks span controlled nutrition cohorts, free-living datasets with noisy meal logs, T1D technology datasets with insulin records, and multimodal wearable collections.
+Because each paradigm supports different objectives, it is important to align evaluation protocols with the intended use case and to report key assumptions (e.g., matching windows, baseline definitions, and exclusion criteria) to enable meaningful comparison \cite{Brummer2024ScopingReview}.
+In this thesis, we focus on a free-living, mixed-status setting using CGMacros \cite{Das2025CGMacros}, and we emphasize transparent protocol reporting and robustness checks rather than optimization under a single fixed configuration.
+
+
+\section{Methods Organized by Input Modalities}
+\label{sec:rw_taxonomy_inputs}
+
+\subsection*{CGM-only Approaches}
+CGM-only approaches are attractive because they minimize deployment burden and can scale to settings where diet logs or additional sensors are unavailable. These methods typically exploit dynamics in the glucose trajectory such as level changes, rate-of-change (ROC), curvature, and variability indices. Rule-based designs use thresholds on ROC or $\Delta G$ and often combine smoothing and gating heuristics to reduce noise sensitivity \cite{Dassau2010MealDetection}. Classical machine-learning approaches represent each time window with engineered features (e.g., recent slopes, volatility, local extrema) and train classifiers such as random forests or support vector machines to identify meal-containing windows \cite{Brummer2024ScopingReview}. Data-driven methods that learn meal events from blood glucose response patterns \cite{Carvalho2023DataDrivenMealEvents} and ML-based meal detection on healthy participants \cite{Palacios2021EMBCMealDetection} further illustrate the range of CGM-only designs.
+
+A main advantage of CGM-only methods is interpretability and portability. However, they face two fundamental challenges. First, glucose is an indirect and delayed marker of eating; the earliest detectable rise may occur well after meal start, especially for mixed meals and individuals with different gastric emptying and insulin sensitivity. Second, glucose dynamics are confounded by exercise, stress, circadian rhythms, and measurement noise, which can produce false positives if thresholds are not robust \cite{Brummer2024ScopingReview}. These limitations motivate robustness checks and sensitivity analyses when applying CGM-only methods to new cohorts.
+
+These considerations motivate the thesis focus on explicit protocol specification and robustness analyses when applying CGM-only pipelines to free-living datasets.
+
+\subsection*{CGM + Insulin/Pump (Artificial Pancreas)}
+In AP and diabetes management settings, additional context signals such as insulin delivery records, bolus events, or meal announcements are often available. Many model-based methods leverage this information to estimate a ``no-meal'' glucose trajectory and detect meals when residuals exceed expected bounds \cite{Turksoy2015MealDetectionModule}. Compared with CGM-only rules, insulin-informed detectors can reduce ambiguity and sometimes support meal size estimation under specific modeling assumptions.
+
+The main limitation is portability: methods that depend on pump/insulin signals may not transfer to CGM-only datasets, and evaluation may be intertwined with behaviors (e.g., announcements) that change glucose dynamics. Therefore, while insulin-informed methods demonstrate important ideas about state-space modeling and residual-based detection, their applicability must be interpreted relative to the intended deployment context \cite{Brummer2024ScopingReview}.
+
+
+\subsection*{CGM + Additional Wearables (Multimodal Approaches)}
+Another strategy is multimodal sensing, where CGM is combined with additional wearable signals such as wrist motion, accelerometry, heart rate, or temperature. The motivation is that eating is not purely a glycemic phenomenon; it also has behavioral signatures (hand-to-mouth gestures) and physiological correlates that can help reduce false alarms or enable earlier detection. Recent work such as OREO highlights that timing inference can differ across modalities in free-living settings, and that integrating modalities can improve interpretability of event timing \cite{Popp2024OREO}. Machine-learning sequence models (e.g., RNN-based classifiers) are also explored for joint activity and meal detection when sufficient labeled data are available \cite{Askari2022MealActivityDetectionRNN}.
+
+Multimodal methods can reduce ambiguity and potentially improve timeliness, but they introduce higher data-collection and integration burden, device heterogeneity, and additional sources of missingness. For a thesis focused on a CGM-first pipeline, multimodal studies mainly inform what types of confounders exist and what additional signals might help in future extensions.
+
+\section{PPGR Estimation and Metabolic Phenotyping}
+\label{sec:rw_ppgr_studies}
+
+Beyond detecting eating events, a large body of work uses continuous glucose monitoring (CGM) to quantify postprandial glucose responses (PPGRs) and to characterize metabolic heterogeneity. 
+This line of research is especially relevant to this thesis because it motivates (i) extracting
+interpretable curve-level summaries (e.g., peak, time-to-peak, iAUC), and (ii) emphasizing late-phase response patterns that may better reflect prolonged dysregulation than short, sharp peaks.
+At the same time, many PPGR studies rely on controlled meals or detailed food logs, which limits scalability to free-living monitoring where meal logging is incomplete or burdensome \cite{Brummer2024ScopingReview}.
+
+\subsection{Personalized nutrition and PPGR heterogeneity}
+Early precision-nutrition studies established that PPGR varies substantially across individuals even for similar meals, suggesting that a single population-level rule (e.g., carbohydrate counting alone) cannot fully explain real-world glycemic responses. A representative example is the work by
+Zeevi et al.\ \cite{Zeevi2015PersonalizedNutrition}, which analyzed a large cohort with free-living CGM and demonstrated pronounced inter-individual variability in PPGR. They further showed that personalized predictive models can improve dietary recommendations when incorporating additional covariates (e.g., anthropometrics and lifestyle factors). While the modeling details differ across studies, a consistent takeaway is that PPGR should be treated as an individualized signal rather than a fixed response profile.
+
+Subsequent work expanded this perspective by highlighting delayed postprandial effects that extend beyond the first 1--2 hours. Mendes-Soares et al.\ \cite{MendesSoares2019PPGR} reported that late-phase glucose elevation (e.g., 2--4 hours post-meal) can reflect slower metabolic processes and may be informative for long-term glycemic control. Shilo et al.\ \cite{Shilo2024FastingGlucoseVariability} demonstrated that CGM can characterize intrapersonal variability in fasting glucose, complementing postprandial metrics. This motivates PPGR representations that go beyond peak height and include sustained-elevation summaries. In this thesis, we adopt standard early-phase summaries (peak and iAUC) and additionally track late-phase behavior using a tail-window feature defined over a longer horizon (Section~\ref{sec:m_prelim}), which is designed to be more robust to modest timing uncertainty that is common in free-living logs \cite{Brummer2024ScopingReview}.
+
+\subsection{From PPGR summaries to data-driven phenotypes}
+A practical approach to describing PPGR in free-living settings is to summarize each detected event using a small set of interpretable features and then group events into coarse response phenotypes.
+For example, Lee et al.\ \cite{Lee2024BreakfastCGM} estimated PPGR and studied how response features (e.g., peak size, time-to-peak, and incremental area under the curve) relate to meal composition in adults with or at risk of type 2 diabetes. Santos-B{\'a}ez et al.\ \cite{SantosBaez2025PPGRPilot} developed predictive models of post-prandial glucose response in persons with prediabetes and early type 2 diabetes. More broadly, CGM consensus and clinical guidance documents have emphasized that CGM-derived metrics---including measures of glycemic variability and postprandial excursions---can complement HbA1c by capturing within-day dynamics that are invisible to intermittent lab tests \cite{Spanakis2023CGMConsensus, Spartano2025ExpertCGMInterpretation}.
+
+However, translating PPGR summaries into clinically meaningful stratification remains an open challenge.
+Many studies focus on predicting PPGR for dietary recommendation, whereas fewer aim to derive stable, interpretable phenotypes that can support downstream comparisons or screening analyses across mixed glycemic groups. In addition, the choice of PPGR window, baseline definition, and feature set varies substantially across papers, which complicates cross-study interpretation \cite{Brummer2024ScopingReview}.
+These observations motivate a pipeline that (i) makes PPGR definitions explicit, (ii) reports robustness to reasonable protocol choices, and (iii) uses simple phenotypes primarily as an analysis tool rather than as a definitive clinical taxonomy.
+
+\subsection{Connection to this thesis: integrating detection, characterization, and screening}
+Prior work has made progress on meal detection, PPGR modeling, and CGM-derived phenotyping, but these components are often studied in isolation. In contrast, the goal of this thesis is to integrate them into a single reproducible workflow: detect meal-related events from CGM alone, extract PPGR features for each event, summarize response heterogeneity using a small number of interpretable phenotypes, and then examine how these response patterns relate to glycemic status in a free-living cohort.
+Importantly, the emphasis here is not on proposing a new state-of-the-art model, but on defining a transparent experimental paradigm and evaluation protocol that can be reproduced and extended in future studies \cite{Brummer2024ScopingReview}.
+
+\section{Interpreting Results Across Studies}
+\label{sec:rw_framework}
+Rather than treating prior work as a single leaderboard, this thesis views CGM-based meal detection as a family of related problems whose reported performance is tightly coupled to study context and evaluation protocol. The scoping review by Brummer et al.\ highlights substantial heterogeneity in inputs, cohorts, and reporting practices, which limits direct comparison across papers \cite{Brummer2024ScopingReview}. Building on this observation, we propose a lightweight comparability framework to organize the literature and to clarify which results are most relevant for a given downstream goal.
+
+
+We organize studies along two practical axes:
+
+\begin{itemize}
+  \item \textbf{Input burden:} detectors range from CGM-only rules and classifiers to approaches that additionally use insulin/pump events (common in artificial pancreas research) or multimodal wearable signals such as wrist motion, heart rate, and accelerometry \cite{Brummer2024ScopingReview, Popp2024OREO}.
+  \item \textbf{Deployment goal:} some work prioritizes safety-critical control (minimizing false alarms that could affect insulin delivery), while other work targets low-burden dietary assessment and just-in-time feedback in free-living settings, where portability and scalability are primary concerns \cite{Brummer2024ScopingReview}.
+\end{itemize}
+
+This framing explains why the same algorithmic family can appear ``strong'' or ``weak'' depending on context. For example, insulin-informed detectors may achieve robust performance in AP cohorts but are not directly applicable to CGM-only datasets; conversely, CGM-only detectors may be more portable but often face an inherent latency due to physiological glucose dynamics \cite{Brummer2024ScopingReview}.
+
+To compare or reuse a method responsibly, we treat the evaluation protocol as part of the method specification. Table~\ref{tbl:protocol-checklist} summarizes the minimum information required to interpret reported results.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{p{4.2cm} p{10.2cm}}
+\toprule
+\textbf{Checklist} & \textbf{Specification} \\
+\midrule
+Target event definition & Meal onset vs eating occasion vs ingestive activity; how snacks and closely spaced events are handled \\
+Ground truth source & Observed meals, self-report/app logs, meal announcements/bolus proxies; expected timing noise and missingness \\
+Matching rule & True-positive window (e.g., within $\pm 60$ min), refractory period, and merging rules for multiple alarms \\
+Metrics & At least one accuracy metric (e.g., precision/recall/F1) and one operational metric (e.g., FP/day), plus detection delay for real-time claims \\
+Exclusions / gating & Whether results exclude exercise windows, nighttime periods, bolus windows, or use time-of-day constraints \\
+Robustness reporting & Sensitivity to thresholds, smoothing, window lengths; any ablations that isolate which signals drive detection \\
+\bottomrule
+\end{tabular}
+\caption{Protocol elements that materially affect reported performance in CGM-based eating-event detection studies and should be reported for cross-study interpretation.}
+\label{tbl:protocol-checklist}
+\end{table}
+
+
+\section{Summary and Positioning of This Thesis}
+\label{sec:rw_gaps}
+
+Despite encouraging results in many individual studies, several limitations recur in the literature:
+
+\begin{itemize}
+  \item \textbf{Protocol heterogeneity:} event definitions, matching windows, refractory/merging rules, and metrics vary widely, limiting direct cross-paper comparison \cite{Brummer2024ScopingReview}.
+  \item \textbf{Noisy ground truth in free-living:} self-reported meal timing is common and imperfect, complicating true-positive definitions \cite{Brummer2024ScopingReview, Popp2024OREO}.
+  \item \textbf{Input dependence and portability:} insulin/pump-informed methods may not apply to CGM-only datasets; multimodal methods increase deployment complexity \cite{Brummer2024ScopingReview}.
+  \item \textbf{Latency vs false alarms:} earlier detection tends to increase false positives, and the usable operating point depends on the intended application \cite{Brummer2024ScopingReview}.
+  \item \textbf{Limited robustness reporting:} sensitivity analyses and reproducibility details are not consistently documented, making transfer to new cohorts difficult \cite{Brummer2024ScopingReview}.
+\end{itemize}
+
+Accordingly, the Methods chapter emphasizes explicit definitions, reproducible feature computation, and sensitivity analyses, rather than optimizing a single detector under a single protocol. We emphasize (i) explicit definitions and evaluation rules, (ii) an end-to-end CGM analysis pipeline for PPGR extraction and characterization, and (iii) robustness-oriented validation through sensitivity analyses. This positioning aligns with the practical needs of free-living metabolic monitoring, where scalability and transparency are often as important as incremental accuracy improvements.
+
+The next chapter formalizes this pipeline in detail, specifying the concrete event definitions, PPGR feature set, and evaluation procedures that will be used throughout the remainder of the thesis. In this way, the background and preliminary studies surveyed here directly motivate the methodological choices that follow.

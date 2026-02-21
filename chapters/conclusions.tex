@@ -1,0 +1,17 @@
+\chapter{Conclusions}
+\label{ch:conclusion}
+
+This thesis developed and evaluated a reproducible pipeline for extracting and characterizing postprandial glucose responses (PPGRs) from free-living continuous glucose monitoring (CGM) data. Rather than proposing a single new algorithm, the work emphasized transparent definitions, protocol-driven evaluation, and interpretable summaries that can be reused and extended in future studies. Using the CGMacros dataset as a case study, the pipeline was applied end-to-end to detect meal-related events, derive PPGR features and phenotypes, and relate these patterns to nutrition and clinical markers.
+
+The main contributions can be summarized as follows:
+\begin{itemize}
+  \item \textbf{A CGM-only event detection and PPGR extraction pipeline.} The thesis specifies a clear sequence of preprocessing, candidate detection, filtering, and baseline-corrected PPGR extraction steps, together with an external-validation protocol based on meal-log matching and operational metrics such as false positives per day and detection delay.
+  \item \textbf{A simple, interpretable PPGR phenotyping scheme.} By clustering event-level features into three response phenotypes, the pipeline provides a coarse but clinically meaningful description of PPGR heterogeneity that aligns with established markers such as HbA1c and fasting glucose, and can be summarized at the participant level.
+  \item \textbf{Nutrition-aware and robustness-oriented analyses.} Nutrition-stratified, nutrition-matched, and nutrient-normalized analyses help separate meal-size effects from intrinsic sensitivity, while sensitivity experiments demonstrate that key qualitative conclusions are stable across reasonable parameter choices.
+  \item \textbf{Exploratory participant-level risk stratification.} Aggregating PPGR patterns into coarse risk tiers illustrates how CGM-only information could support low-burden screening or monitoring workflows, even though the present risk score is not clinically calibrated.
+\end{itemize}
+
+Collectively, these contributions show that a carefully specified CGM-only pipeline can recover informative PPGR patterns and clinically relevant gradients of risk from noisy, free-living data, while keeping model complexity and deployment burden modest. At the same time, the analyses highlight substantial challenges, including label noise in meal logs, limited cohort size, and dependencies on specific protocol choices.
+
+Looking forward, the most promising directions include scaling the pipeline to larger and more diverse cohorts, exploring more flexible but still interpretable detection and phenotyping models, and designing prospective studies that link PPGR-derived summaries to real-world decision support and outcomes. Addressing these challenges will require collaboration between data scientists, clinicians, and end users, but the framework developed here provides a concrete starting point for such efforts.
+

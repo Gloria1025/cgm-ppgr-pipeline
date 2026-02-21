@@ -1,0 +1,5 @@
+Grouping Method,Model,CV Accuracy (mean),CV Accuracy (std)
+HbA1c,Logistic Regression,0.7555555555555555,0.08314794192830981
+HbA1c,Random Forest,0.7999999999999999,0.04444444444444442
+Fasting Glucose,Logistic Regression,0.7333333333333333,0.054433105395181765
+Fasting Glucose,Random Forest,0.711111111111111,0.054433105395181765

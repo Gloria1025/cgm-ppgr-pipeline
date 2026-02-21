@@ -1,0 +1,293 @@
+\chapter{A CGM-Based Paradigm for Free-Living PPGR Analysis}
+\label{ch:methods}
+
+This thesis focuses on a reproducible experimental paradigm for extracting and comparing postprandial glucose responses (PPGRs) from free-living continuous glucose monitoring (CGM) data. Rather than proposing a new learning algorithm, the contribution lies in a transparent protocol that (i) defines event-centered PPGR summaries directly from CGM, (ii) enables nutrition-aware comparisons when meal logs are available, and (iii) supports robustness checks under reasonable parameter choices. This positioning aligns with practical needs in free-living metabolic monitoring, where scalability, interpretability, and protocol clarity can be as important as incremental gains from more complex models.
+
+Figure~\ref{fig:methods_pipeline} summarizes the paradigm. The pipeline proceeds in four stages: (1) preprocessing CGM time series, (2) proposing and filtering candidate event onsets, (3) computing PPGR features and deriving phenotypes, and (4) conducting nutrition-aware comparisons and robustness analyses. Empirical results are reported in Chapter~\ref{ch:results}.
+
+\input{flowchart}
+
+
+
+\section{Preliminary Definitions and Formulation}
+\label{sec:m_prelim}
+Let $g(t)$ denote the CGM glucose measurement (mg/dL) indexed by time $t$. For a fixed post-event horizon $T>0$, we define the post-event window
+\begin{equation}
+\mathcal{W}(t_0;T)=\{t:\ t_0 \le t \le t_0+T\}
+\label{eq:window_def}
+\end{equation}
+and a pre-event baseline window of length $T_b>0$ as
+\begin{equation}
+\mathcal{B}(t_0;T_b)=\{t:\ t_0-T_b \le t \le t_0\}.
+\label{eq:baseline_window}
+\end{equation}
+We use $T=240$ minutes and $T_b=30$ minutes throughout (detailed justifications in Appendix~\ref{app:parameter_justifications}).
+
+The baseline glucose is
+\begin{equation}
+g_{\mathrm{base}}(t_0)=\frac{1}{|\mathcal{B}(t_0;T_b)|}\sum_{t\in\mathcal{B}(t_0;T_b)} g(t),
+\label{eq:baseline_def}
+\end{equation}
+and the baseline-corrected incremental response is
+\begin{equation}
+\Delta g(t;t_0)=g(t)-g_{\mathrm{base}}(t_0), \qquad t\in\mathcal{W}(t_0;T).
+\label{eq:delta_g}
+\end{equation}
+
+\textbf{PPGR feature definitions.}
+
+We extract curve-level summaries from $\Delta g(t;t_0)$:
+
+\textbf{Peak excursion and time-to-peak:}
+\begin{equation}
+\Delta g_{\max}(t_0)=\max_{t\in\mathcal{W}(t_0;T)} \Delta g(t;t_0),\qquad
+\mathrm{TTP}(t_0)=\arg\max_{t\in\mathcal{W}(t_0;T)} \Delta g(t;t_0)\ -\ t_0.
+\label{eq:peak_ttp_def}
+\end{equation}
+
+\textbf{Incremental area under the curve (iAUC):}
+\begin{equation}
+\mathrm{iAUC}(t_0;T)=\int_{t_0}^{t_0+T} \max\{\Delta g(t;t_0),0\}\,dt.
+\label{eq:iauc_def}
+\end{equation}
+
+\textbf{Late-phase (tail) summary:}
+For the late-phase window $\mathcal{T}(t_0)=\{t:\ t_0+t_1 \le t \le t_0+t_2\}$ with $(t_1,t_2)=(120,240)$ minutes, we compute
+\begin{equation}
+\overline{\Delta g}_{\mathrm{tail}}(t_0)=\frac{1}{|\mathcal{T}(t_0)|}\sum_{t\in\mathcal{T}(t_0)} \Delta g(t;t_0).
+\label{eq:tail_mean_def}
+\end{equation}
+
+\textbf{Nutrition variables and matching.}
+
+When dietary logs are available, each event is associated with
+\begin{equation}
+\mathbf{x}(t_0)=\bigl[\mathrm{kcal}(t_0),\ \mathrm{carb}(t_0),\ \mathrm{fat}(t_0),\ \mathrm{protein}(t_0)\bigr].
+\label{eq:nutrition_vec}
+\end{equation}
+For nutrition-matched event pairs, we use tolerance constraints
+\begin{equation}
+|\mathrm{kcal}_a-\mathrm{kcal}_b|\le 75~\text{kcal}, \qquad
+|\mathrm{carb}_a-\mathrm{carb}_b|\le 7.5~\text{g}.
+\label{eq:matching_constraints}
+\end{equation}
+
+For dose-adjusted comparisons, we normalize incremental curves by nutrients:
+\begin{equation}
+\Delta g_{\mathrm{norm,carb}}(t;t_0)=\frac{\Delta g(t;t_0)}{\mathrm{carb}(t_0)}, \qquad
+\Delta g_{\mathrm{norm,cal}}(t;t_0)=\frac{\Delta g(t;t_0)}{\mathrm{kcal}(t_0)}.
+\label{eq:normalization_defs}
+\end{equation}
+
+
+\section{General Procedure}
+\label{sec:m_pipeline}
+
+The general analysis procedure in this thesis is organized into four stages:
+
+\begin{enumerate}
+\item \textbf{Preprocessing.} Raw CGM measurements are resampled to a 5-minute grid and smoothed using a Savitzky--Golay filter (Section~\ref{sec:m_preprocessing_roc}). Gaps shorter than 30 minutes are linearly interpolated; longer gaps are excluded.
+
+\item \textbf{Event extraction.} Candidate event times are proposed using physiology-guided rules based on glucose rise and rate-of-change (Section~\ref{sec:m_candidate_proposal}), then filtered and consolidated (Section~\ref{sec:m_filtering}).
+
+\item \textbf{PPGR feature extraction and phenotyping.} For each event, baseline-corrected response curves are computed and summarized into features including peak excursion, time-to-peak, iAUC, and late-phase metrics (Section~\ref{sec:m_ppgr_features}). Events are clustered into three phenotypes using UMAP + K-means (Section~\ref{sec:m_phenotyping}).
+
+\item \textbf{Analysis and robustness.} Nutrition-matched comparisons control for meal composition (Section~\ref{sec:m_prelim}). External validation uses meal logs where available (Section~\ref{sec:m_validation_protocol}). Sensitivity analyses assess robustness to parameter choices.
+\end{enumerate}
+
+
+
+
+\section{Event Extraction and Feature Engineering}
+\label{sec:m_extraction_features}
+
+\subsection{Preprocessing and Rate-of-Change Signal}
+\label{sec:m_preprocessing_roc}
+Raw CGM readings are resampled to a 5-minute grid (standard for Dexcom G6 and FreeStyle Libre). Gaps $<30$ minutes are linearly interpolated; longer gaps are excluded. We apply a Savitzky--Golay filter (window=11 samples, polynomial order=2) for noise reduction while preserving meal-induced peaks.
+
+Let $\tilde{g}(t)$ denote the smoothed glucose. A discrete rate-of-change (ROC) series is computed:
+\begin{equation}
+r(t_i)=\frac{\tilde{g}(t_i)-\tilde{g}(t_{i-1})}{t_i-t_{i-1}}.
+\label{eq:roc_def_methods}
+\end{equation}
+The ROC is used only for proposing candidate onsets; all PPGR features are computed from $\Delta g(t;t_0)$.
+
+\subsection{Candidate Onset Proposal}
+\label{sec:m_candidate_proposal}
+For each time $t$, we compute the 30-minute rise:
+\begin{equation}
+\Delta G_{t:t+30} = \tilde{g}(t+6) - \tilde{g}(t).
+\label{eq:30min_rise}
+\end{equation}
+A time $t$ is marked as a \textbf{candidate onset} if either:
+\begin{enumerate}
+\item Large 30-minute rise: $\Delta G_{t:t+30} \ge 23$ mg/dL, OR
+\item High instantaneous slope: $r(t) \ge 0.70$ mg/dL/min
+\end{enumerate}
+
+Thresholds were selected via grid search on a development subset (details in Appendix~\ref{app:threshold_selection}). Candidates are restricted to 05:00--23:00 (time-of-day gating) to reduce overnight false positives.
+
+\subsection{Filtering and Consolidation}
+\label{sec:m_filtering}
+Candidates are filtered using three rules:
+
+\begin{enumerate}
+\item \textbf{Baseline validity:} $\mathcal{B}(t_0;T_b)$ must contain $\ge 4$ readings with coefficient of variation $<20\%$.
+
+\item \textbf{Minimum response:} $\Delta g_{\max}(t_0) > 15$ mg/dL.
+
+\item \textbf{Refractory period:} If two candidates occur within 90 minutes, retain the earlier unless the later has $\Delta g_{\max}$ exceeding the earlier by $>20$ mg/dL.
+\end{enumerate}
+
+\subsection{PPGR Feature Extraction}
+\label{sec:m_ppgr_features}
+For each event $t_0$, we compute $\Delta g(t;t_0)$ (Eq.~\ref{eq:delta_g}) and extract:
+\begin{itemize}
+\item Peak excursion ($\Delta g_{\max}$) and time-to-peak (TTP) (Eq.~\ref{eq:peak_ttp_def})
+\item Incremental area (iAUC) over 0--240 min (Eq.~\ref{eq:iauc_def})
+\item Tail mean ($\overline{\Delta g}_{\mathrm{tail}}$) over 120--240 min (Eq.~\ref{eq:tail_mean_def})
+\item Early slopes (0--30 min, 30--60 min) and recovery slope (120--180 min)
+\item Time above baseline (minutes with $\Delta g > 0$)
+\end{itemize}
+
+When nutrition logs are available, events are annotated with $\mathbf{x}(t_0)$ (Eq.~\ref{eq:nutrition_vec}). Matched pairs and normalized curves (Eqs.~\ref{eq:matching_constraints}--\ref{eq:normalization_defs}) enable controlled comparisons.
+
+\section{PPGR Phenotyping Method}
+\label{sec:m_phenotyping}
+
+To capture heterogeneity in PPGR shapes, we perform unsupervised clustering on event-level feature vectors.
+
+\textbf{UMAP embedding.}
+We use UMAP~\cite{McInnes2018UMAP} to reduce dimensionality to 2D for visualization and clustering:
+\begin{itemize}
+\item \texttt{n\_neighbors} = 15 (balances local and global structure)
+\item \texttt{min\_dist} = 0.1 (default; good separation)
+\item \texttt{metric} = Euclidean on standardized features
+\end{itemize}
+
+\textbf{K-means clustering.}
+We apply K-means with $k=3$ to the 2D embeddings. This choice was informed by:
+\begin{enumerate}
+\item Silhouette score peaking at $k=3$ ($\approx 0.42$)
+\item Physiological interpretability (low/moderate/high response)
+\item Practical utility for downstream stratified analyses
+\end{enumerate}
+
+\textbf{Phenotype naming.}
+The three clusters are labeled based on characteristic PPGR features (detailed statistics in Section~\ref{sec:r_phenotypes}):
+\begin{itemize}
+\item \textbf{High-response (P0):} Large peaks ($\Delta g_{\max} \approx 88$ mg/dL), prolonged elevation
+\item \textbf{Moderate-response (P1):} Intermediate magnitude ($\Delta g_{\max} \approx 82$ mg/dL)
+\item \textbf{Low-response (P2):} Small peaks ($\Delta g_{\max} \approx 43$ mg/dL), rapid recovery
+\end{itemize}
+
+Bootstrap resampling (100 iterations) yielded Adjusted Rand Index $> 0.85$, confirming phenotype stability.
+
+\section{Participant-Level Aggregation}
+\label{sec:m_participant_aggregation}
+For each participant $p$ with events $\mathcal{E}_p = \{t_{0,1}, \ldots, t_{0,n_p}\}$, we compute:
+
+\begin{enumerate}
+\item \textbf{Mean PPGR metrics:} For each feature $f$,
+\begin{equation}
+\bar{f}_p = \frac{1}{n_p} \sum_{t_0 \in \mathcal{E}_p} f(t_0).
+\end{equation}
+
+\item \textbf{Within-participant variability:}
+\begin{equation}
+\sigma_{f,p} = \sqrt{\frac{1}{n_p-1} \sum_{t_0 \in \mathcal{E}_p} \left(f(t_0) - \bar{f}_p\right)^2}.
+\end{equation}
+
+\item \textbf{Glycemic variability (CV):}
+\begin{equation}
+\mathrm{CV}_p = \frac{\sigma_{g,p}}{\bar{g}_p},
+\end{equation}
+where $\bar{g}_p$ and $\sigma_{g,p}$ are computed over the full monitoring period.
+
+\item \textbf{Phenotype distribution:}
+\begin{equation}
+\rho_{p,k} = \frac{|\{t_0 \in \mathcal{E}_p : \text{phenotype}(t_0) = k\}|}{n_p}
+\end{equation}
+for $k \in \{P0, P1, P2\}$.
+\end{enumerate}
+
+The participant-level feature vector is
+\begin{equation}
+\mathbf{z}_p = \bigl[\bar{\Delta g}_{\max,p}, \sigma_{\Delta g_{\max},p}, \ldots, \mathrm{CV}_p, \rho_{p,P0}, \rho_{p,P1}, \rho_{p,P2}\bigr].
+\end{equation}
+
+Exploratory participant-level classification and risk scoring methods are described in Appendix~\ref{app:classification}.
+
+\section{Evaluation Protocol}
+\label{sec:m_validation_protocol}
+
+\subsection{External Validation via Meal-Log Matching}
+\label{sec:m_external_validation}
+
+When meal logs are available, detected events $\{t^{\mathrm{det}}\}$ are matched to logged meal times $\{t^{\mathrm{log}}\}$ using
+\begin{equation}
+\left|t^{\mathrm{det}}-t^{\mathrm{log}}\right|\le \Delta,
+\label{eq:time_tolerance}
+\end{equation}
+with $\Delta = 30$ minutes. We use one-to-one matching: each logged meal matches at most one detection.
+
+\textbf{Event classification:}
+\begin{itemize}
+\item True Positive (TP): detection matches a logged meal
+\item False Positive (FP): detection has no match
+\item False Negative (FN): logged meal has no match
+\end{itemize}
+
+\subsection{Evaluation Metrics}
+\label{sec:m_eval_metrics}
+Performance is summarized using
+\begin{equation}
+\mathrm{Precision}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},\quad
+\mathrm{Recall}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}},\quad
+\mathrm{F1}=2\cdot\frac{\mathrm{Precision}\cdot\mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}}.
+\label{eq:prf1_methods}
+\end{equation}
+
+We also report false positives per day (FP/day) and detection delay ($t^{\mathrm{det}} - t^{\mathrm{log}}$) for matched pairs.
+
+Quantitative results and practical implications of meal-log availability are reported in Section~\ref{sec:r_detection_performance}.
+
+\subsection{Participant-Level Cross-Validation}
+\label{sec:m_cross_validation}
+Evaluations involving supervised modeling use participant-level splits: all events from a participant appear in only one fold, preventing information leakage.
+
+For the rule-based detector, we report performance on the full cohort using parameters selected on a development subset (Section~\ref{sec:m_candidate_proposal}).
+
+\subsection{Sensitivity and Robustness Analysis Protocol}
+\label{sec:m_sensitivity_protocol}
+
+We assess stability by varying key parameters:
+\begin{itemize}
+\item Smoothing: SG window $\in \{7, 9, 11, 13, 15\}$
+\item Detection thresholds: $\theta_{\Delta G} \in \{18, 20, 23, 25, 28\}$ mg/dL, $\theta_r \in \{0.5, 0.6, 0.7, 0.8, 0.9\}$ mg/dL/min
+\item Refractory period: $\tau_{\mathrm{ref}} \in \{60, 75, 90, 105, 120\}$ min
+\item Matching tolerance: $\Delta \in \{20, 25, 30, 35, 40\}$ min
+\item Nutrition matching: $\varepsilon_{\mathrm{cal}} \in \{50, 75, 100\}$ kcal, $\varepsilon_{\mathrm{carb}} \in \{5, 7.5, 10\}$ g
+\item Late-phase window: $(t_1, t_2) \in \{(90, 180), (120, 240), (150, 240)\}$ min
+\end{itemize}
+
+For each configuration, we recompute event sets, detection metrics, PPGR features, and phenotype assignments. Robustness is assessed by examining:
+\begin{itemize}
+\item Quantitative stability (e.g., F1 variation)
+\item Phenotype consistency (ARI between default and alternative configs)
+\item Matched-pair analysis stability
+\end{itemize}
+
+Detailed sensitivity results are in Section~\ref{sec:r_sensitivity}.
+
+\section{Implementation Details}
+\label{sec:m_impl}
+All analyses are implemented in Python 3.9 using modular notebooks corresponding to the four pipeline stages. Key dependencies: \texttt{numpy} (1.23), \texttt{pandas} (1.5), \texttt{scipy} (1.10), \texttt{scikit-learn} (1.2), \texttt{umap-learn} (0.5.3), \texttt{matplotlib} (3.6), \texttt{seaborn} (0.12).
+
+The full pipeline (45 participants) runs in $\sim 8$ minutes on a standard laptop (Apple Macbook M4 Air). Event detection on a single participant takes $<2$ seconds.
+
+Default parameter settings are summarized in Table~\ref{tab:default_params} (Appendix~\ref{app:parameters}). Random seeds are fixed for reproducibility: UMAP (\texttt{random\_state=42}), K-means (\texttt{random\_state=123}).
+
+Complete implementation details, software environment specifications, and code/data availability statements are provided in Appendix~\ref{app:implementation}.
+
+Having defined the experimental paradigm, we now turn to the empirical evaluation. Chapter~\ref{ch:results} applies this pipeline to the CGMacros cohort, reporting detection performance, phenotype characteristics, nutrition-aware comparisons, clinical associations, and robustness analyses that collectively assess the practical behavior of the proposed approach.

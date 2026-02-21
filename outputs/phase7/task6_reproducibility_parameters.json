@@ -1,0 +1,109 @@
+{
+  "random_seeds": {
+    "main_random_seed": 42,
+    "matching_seed": 42,
+    "model_training_seed": 42,
+    "cv_splits_seed": 42,
+    "sampling_seed": 42
+  },
+  "matching_parameters": {
+    "epsilon_calories": [
+      50,
+      75,
+      100
+    ],
+    "epsilon_carbs": [
+      5,
+      7.5,
+      10
+    ],
+    "main_epsilon_cal": 75,
+    "main_epsilon_carb": 7.5,
+    "matching_algorithm": "greedy",
+    "matching_criterion": "Euclidean distance (cal_diff\u00b2 + carb_diff\u00b2)"
+  },
+  "normalization_methods": {
+    "by_calories": "ppgr_norm_cal(t) = \u0394Glucose(t) / calories",
+    "by_carbs": "ppgr_norm_carb(t) = \u0394Glucose(t) / carbohydrates"
+  },
+  "curve_extraction": {
+    "pre_minutes": 60,
+    "post_minutes": 240,
+    "resampling_interval_minutes": 5,
+    "interpolation_method": "linear"
+  },
+  "model_parameters": {
+    "ridge_regression": {
+      "alpha_grid": [
+        0.1,
+        1.0,
+        10.0,
+        100.0,
+        1000.0
+      ],
+      "best_alpha": 1000.0,
+      "cv_folds": 5,
+      "cv_method": "GroupKFold",
+      "scoring": "r2"
+    },
+    "random_forest": {
+      "n_estimators": 100,
+      "max_depth": 10,
+      "min_samples_split": 20,
+      "min_samples_leaf": 10,
+      "cv_folds": 5,
+      "cv_method": "GroupKFold",
+      "permutation_importance_repeats": 10
+    },
+    "xgboost": {
+      "n_estimators": [
+        50,
+        100
+      ],
+      "max_depth": [
+        3,
+        4,
+        5
+      ],
+      "learning_rate": [
+        0.05,
+        0.1
+      ],
+      "subsample": [
+        0.7,
+        0.8
+      ],
+      "colsample_bytree": [
+        0.7,
+        0.8
+      ],
+      "min_child_weight": [
+        3,
+        5
+      ],
+      "gamma": [
+        0,
+        0.1
+      ],
+      "search_method": "RandomizedSearchCV",
+      "n_iter": 20
+    }
+  },
+  "feature_definitions": {
+    "tailAUC": "AUC from 120 to 240 minutes post-meal",
+    "AUC_0_60": "AUC from 0 to 60 minutes",
+    "AUC_60_120": "AUC from 60 to 120 minutes",
+    "delta_peak": "Maximum glucose increase from baseline",
+    "ttp_min": "Time to peak (minutes)",
+    "baseline_glucose": "Mean glucose in pre-event window (-60 to 0 min)"
+  },
+  "software_versions": {
+    "python": "3.11.7",
+    "pandas": "2.1.4",
+    "numpy": "1.26.4",
+    "sklearn": "1.7.2",
+    "scipy": "1.11.4",
+    "seaborn": "0.12.2",
+    "matplotlib": "3.8.0"
+  }
+}

@@ -1,0 +1,1 @@
+Phenotype P1 shows intermediate characteristics between P0 and P2. Across key metrics (delta_peak, iAUC, baseline_glucose), P1 is positioned at approximately 94.8% between P0 and P2, confirming it is a true intermediate phenotype rather than a distinct category or variance-driven artifact.

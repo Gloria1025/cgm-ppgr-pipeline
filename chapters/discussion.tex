@@ -1,0 +1,71 @@
+\chapter{Discussion}
+\label{ch:discussion}
+
+This chapter interprets the empirical findings from Chapter~\ref{ch:results} in the broader context of CGM-based PPGR analysis and free-living metabolic monitoring. Rather than revisiting every numerical result, we focus on what the pipeline reveals about the practical trade-offs of CGM-only meal detection, the structure of PPGR heterogeneity in a mixed-status cohort, and the extent to which these signals align with conventional clinical markers. We then discuss key challenges and limitations, and outline directions for future work.
+
+\section{Key Insights from the Pipeline}
+
+\subsection{Event Detection as a Practically Adequate Front-End}
+
+The detection stage achieves moderate accuracy under a clearly specified matching protocol, with precision around 0.70, recall around 0.66, and an F1-score around 0.68 under a $\pm 30$ minute window. From a practical standpoint, an FP/day of roughly $0.8$ and a delay distribution centered near zero suggest that the detector provides a usable stream of anchors for PPGR extraction in free-living settings, especially when the primary goal is to summarize response patterns rather than to trigger real-time alarms. The fact that most matched detections are temporally close to logged meals supports the use of these onsets to define reproducible PPGR windows.
+
+At the same time, recall below 0.70 means that some meals are inevitably missed, particularly smaller or more ambiguous events. This reinforces that downstream phenotypes and risk scores should be interpreted as characterizing a subset of representative events rather than as an exhaustive account of every meal in the monitoring period.
+
+\subsection{Phenotypes Capture Coarse yet Clinically Meaningful Heterogeneity}
+
+Clustering PPGR events into three phenotypes produces a simple, interpretable stratification of response shapes. High-response events exhibit both larger peaks and substantially higher iAUC than Low-response events, with Moderate-response events lying in between. The boxplots in Figure~\ref{fig:phenotype_average_curves} make clear that there is substantial within-cluster variability, especially in the High-response group, so the phenotypes should be viewed as coarse regions in feature space rather than sharply separated classes.
+
+Despite this coarseness and the modest sample size, phenotypes show consistent associations with clinical markers. High-response events are over-represented among participants with elevated HbA1c and fasting glucose, and ANOVA tests indicate statistically significant differences in these markers across phenotypes. This pattern suggests that even relatively simple PPGR-based phenotyping can recover clinically meaningful gradients of metabolic risk, complementing traditional lab-based measures.
+
+\subsection{Nutrition-Matched Analyses Support Intrinsic Sensitivity Interpretation}
+
+Nutrition-stratified and nutrition-matched analyses help disentangle meal size from intrinsic metabolic sensitivity. Carbohydrate boxplots by phenotype show only modest shifts in median intake, with overlapping interquartile ranges, indicating that large differences in $\Delta g_{\max}$ and iAUC are not solely driven by eating dramatically larger meals. Matched-pair analyses and nutrient-normalized curves further show that High-response events retain stronger late-phase elevation than Low-response events even when calories and carbohydrates are similar.
+
+Taken together, these findings support an interpretation in which phenotypes capture a mixture of behavioral and physiological factors, but with a non-trivial contribution from intrinsic glycemic sensitivity and recovery dynamics. This is encouraging for applications that aim to use CGM-only phenotypes as digital biomarkers when detailed meal logs are unavailable at inference time.
+
+\subsection{Participant-Level Aggregation Enables Coarse Risk Stratification}
+
+Aggregating event-level features and phenotype proportions into participant-level summaries leads to exploratory but informative classifiers and risk scores. The Combined (Baseline + PPGR) model achieves reasonable three-class discrimination between Healthy, Pre-Diabetes, and Diabetes participants, with most errors arising between adjacent categories rather than between the extremes. This suggests that PPGR-derived summaries carry genuine information about underlying glycemic status, even in a relatively small cohort.
+
+The prototype risk score, which blends the probability of being non-healthy with the proportion of High-response events, further illustrates how PPGR patterns might be translated into simple monitoring tiers. Higher-score bins are enriched for participants with pre-diabetes or diabetes, while lower-score bins are predominantly healthy. Although this score is intentionally coarse and not clinically calibrated, it demonstrates that a CGM-only pipeline can plausibly support low-burden risk stratification and follow-up prioritization.
+
+\section{Challenges and Limitations}
+
+\subsection{Data Quality and Generalizability}
+
+A first limitation is data quality, particularly in the free-living meal logs used for external validation and nutrition-aware analyses. Self-reported meal times and macronutrient estimates are inherently noisy and incomplete; some apparent false positives or false negatives may reflect logging errors rather than detector performance. In addition, CGM devices may exhibit systematic bias in glycemia estimates that varies by postprandial phase and individual \cite{Hutchins2025CGMBiasCrossover}, which can affect downstream PPGR feature extraction. This constrains how precisely we can estimate sensitivity and precision, and it may attenuate observed effect sizes in nutrition-matched analyses.
+
+Second, the cohort size is modest ($N=45$ participants) and comes from a single dataset (CGMacros). While the mixed-status composition is a strength, the sample is not population-representative, and the stability of phenotype definitions, clinical associations, and risk scores in other cohorts remains untested. Generalizing the pipeline to larger or more diverse populations will require careful reassessment of thresholds, clustering stability, and model calibration.
+
+\subsection{Methodological Design Choices}
+
+The pipeline intentionally favors transparent, rule-based components over more complex models. This choice improves interpretability and reproducibility but introduces several methodological constraints. For example, the event detector relies on fixed thresholds for 30-minute rise and rate-of-change, which may not be optimal for all individuals or devices. Similarly, the phenotyping step uses UMAP followed by $k$-means with $k=3$; alternative dimensionality reduction methods, distance metrics, or numbers of clusters might yield different but equally plausible partitions.
+
+Sensitivity analyses in Chapter~\ref{ch:results} suggest that the main qualitative conclusions are robust to reasonable variations in smoothing, thresholds, and matching tolerances, but they do not cover the full space of model architectures or clustering choices. In addition, the current participant-level classifier and risk score do not fully exploit temporal structure or longitudinal changes; they treat each participant as a static aggregation over the monitoring period.
+
+\subsection{Evaluation Scope}
+
+The evaluation focuses on offline performance in a retrospective cohort. Important deployment questions---such as how detection latency and false alarms would affect user experience in a real-time setting, or how often phenotypes and risk scores should be recomputed as behavior changes---are not directly addressed. Moreover, the thesis does not perform prospective validation against independent clinical outcomes (e.g., incident diabetes or complications), so the long-term prognostic value of the derived phenotypes and scores remains unknown.
+
+Finally, while the pipeline is reproducible at the code level, full reproducibility also depends on the precise preprocessing, filtering, and labeling decisions summarized in the Methods and Appendix chapters. Future users will need to adopt or adapt these decisions explicitly to ensure that their results are meaningfully comparable.
+
+\section{Future Work and Extensions}
+
+\subsection{Improving Detection and Phenotyping}
+
+One natural extension is to incorporate more flexible detection models, such as gradient-boosted trees or sequence models with lagged features, while preserving the explicit protocol used in this thesis. A supervised re-ranking stage already shows promise for reducing false positives without sacrificing recall; further work could explore hybrid designs where rule-based candidates are refined by lightweight learned filters that adapt to individual trajectories.
+
+On the phenotyping side, future work could consider richer feature sets (e.g., curve-shape descriptors beyond peak and iAUC), alternative clustering objectives, or semi-supervised approaches that incorporate limited clinical labels. Comparing phenotypes across multiple cohorts and devices would help establish which aspects of the taxonomy are stable and which are dataset-specific.
+
+\subsection{Toward Personalized Interventions}
+
+The exploratory risk score and personalized-intervention summaries in Chapter~\ref{ch:results} hint at how PPGR-derived information might eventually inform real-world decision support. Future work could formalize these ideas by:\n\na) Designing and evaluating actionable, CGM-only feedback policies (e.g., when to suggest additional monitoring, lifestyle experimentation, or clinical follow-up);\n\nb) Integrating contextual information such as time of day, habitual meal timing, or physical activity into risk summaries; and\n\nc) Studying how individuals and clinicians understand and respond to phenotype- and risk-based feedback in practice.
+
+Such efforts would likely require prospective studies and user-centered design, going beyond purely statistical evaluation.
+
+\subsection{Scaling and Reproducibility}
+
+Finally, there is room to further strengthen reproducibility and scalability. Containerized environments and automated reports could make it easier to run the full pipeline on new cohorts with minimal manual tuning. Standardized protocol checklists and reference implementations---building on the design in this thesis---could help the community converge on more comparable evaluation practices for CGM-based meal detection and PPGR analysis.
+
+The concluding chapter synthesizes these observations, highlighting the main contributions of the work and its implications for future CGM-based phenotyping and digital biomarker development.
+

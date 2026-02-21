@@ -1,0 +1,32 @@
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  node distance=9mm and 10mm,
+  box/.style={draw, rounded corners, align=center, inner sep=6pt,
+              minimum width=30mm, minimum height=11mm},
+  obox/.style={draw, rounded corners, align=left, inner sep=6pt,
+               minimum width=55mm, minimum height=13mm},
+  arrow/.style={-Latex, thick}
+]
+  \node[box] (input) {Inputs\\CGM time series\\(optional: meal log)};
+  \node[box, right=of input] (s1) {Stage 1\\Preprocessing\\\& QC};
+  \node[box, right=of s1] (s2) {Stage 2\\Event onset\\detection};
+  \node[box, right=of s2] (s3) {Stage 3\\PPGR feature\\extraction};
+  \node[box, right=of s3] (s4) {Stage 4\\Analysis tasks\\\& robustness};
+
+  \draw[arrow] (input) -- (s1);
+  \draw[arrow] (s1) -- (s2);
+  \draw[arrow] (s2) -- (s3);
+  \draw[arrow] (s3) -- (s4);
+
+  \node[obox, below=14mm of s1] (out) {\textbf{Outputs}\\Detected events $\{t_0\}$\\PPGR features per event};
+  \node[obox, below=14mm of s4] (down) {Group comparisons\\Matched comparisons\\Robustness summaries};
+
+  \draw[arrow] (s1) -- (out);
+  \draw[arrow] (s4) -- (down);
+\end{tikzpicture}%
+}
+\caption{A reproducible CGM-based paradigm for free-living PPGR analysis. The Methods chapter defines each stage and the evaluation protocol; quantitative outcomes are presented in Chapter~\ref{ch:results}.}
+\label{fig:methods_pipeline}
+\end{figure}

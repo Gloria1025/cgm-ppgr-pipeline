@@ -1,0 +1,33 @@
+# Data (download from PhysioNet: https://physionet.org/content/cgmacros/1.0.0/)
+CGMacros/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# LaTeX auxiliary
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Draft PDF (optional; remove if you want to include)
+# Signature_Work_Paper_Draft.pdf

@@ -1,0 +1,176 @@
+\chapter{Results}
+\label{ch:results}
+
+\section{Dataset and Cohort Summary}
+\label{sec:r_dataset}
+
+This thesis analyzes free-living continuous glucose monitoring (CGM) data from the CGMacros dataset, which pairs multi-day CGM traces with participant-level clinical measurements and self-reported meal logs. The cohort includes $N=45$ participants spanning a spectrum of glycemic status defined by HbA1c: 15 healthy, 16 pre-diabetes, and 14 type 2 diabetes (T2D) participants.
+
+Meal logs are available for most eating events and include meal time stamps and macronutrient estimates (total calories, carbohydrate, protein, and fat). These logs are used (i) to externally validate CGM-only event detection via time-window matching, and (ii) to support nutrition-stratified analyses (e.g., matched meals and nutrient-normalized PPGR comparisons) in later sections. Importantly, the primary pipeline does not require meal logs for event extraction and PPGR feature computation; logs are treated as optional metadata for evaluation and interpretation.
+
+Across all participants, the pipeline identifies 1,026 candidate events. After applying the event-definition and filtering rules described in Chapter~\ref{ch:methods}, 716 events are treated as analysis-ready meal-related events and are used consistently throughout the remaining Results unless otherwise specified.
+
+\section{Event Detection and External Validation}
+\label{sec:r_detection_performance}
+
+This section evaluates the CGM-only event detection stage by matching detected onsets to self-reported meal times using the external validation protocol described in Section~\ref{sec:m_external_validation}. We report both standard classification metrics and operationally meaningful measures such as false positives per day and detection delay.
+
+\subsection{Detection Performance Metrics}
+\label{sec:r_detection_metrics}
+
+Table~\ref{tab:detection_metrics} summarizes detection performance under a $\pm 30$ minute matching tolerance. The detector achieves precision $\approx 0.70$, recall $\approx 0.66$, and an F1-score $\approx 0.68$, indicating that a majority of logged meals are captured while maintaining acceptable precision for downstream PPGR analysis. In operational terms, an FP/day of roughly $0.8$ means that most days contain at most one spurious detection, which is tolerable for offline PPGR extraction and exploratory monitoring. At the same time, the recall below $0.70$ highlights that some true meals are still missed, underscoring the need to interpret phenotype and risk summaries as coarse characterizations rather than exhaustive event coverage.
+
+\begin{table}[htbp]
+\centering
+\caption{Event detection performance with meal-log validation ($\Delta = 30$ min tolerance).}
+\label{tab:detection_metrics}
+\begin{tabular}{lc}
+\toprule
+\textbf{Metric} & \textbf{Value} \\
+\midrule
+True Positives (TP) & 716 \\
+False Positives (FP) & 310 \\
+False Negatives (FN) & 368 \\
+\midrule
+Precision & 0.70 \\
+Recall & 0.66 \\
+F1-score & 0.68 \\
+\midrule
+False positives per day (FP/day) & 0.8 \\
+Mean detection delay (min) & 1.1 $\pm$ 19.2 \\
+Median detection delay (min) & 0 \\
+Range (min) & [$-57$, 60] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detection Delay and Practical Implications}
+\label{sec:r_detection_delay}
+
+For matched event--meal pairs, detection delay is defined as $t_{\mathrm{det}} - t_{\mathrm{log}}$. The delay distribution is centered near zero (mean 1.1 minutes; standard deviation 19.2 minutes; range from -57 to 60 minutes), suggesting that when events are correctly detected, the estimated onset time is typically close to the logged meal time. This timing accuracy supports the use of detected onsets as anchors for PPGR extraction windows in free-living settings.
+
+Finally, we emphasize that meal-log validation reflects a combination of detector error and meal-log imprecision. Logged times can be offset by tens of minutes, so some apparent ``false'' detections may in fact correspond to real but poorly timed meals, and vice versa. In later sections, we therefore focus on phenotype-level and group-level patterns that are expected to be robust to moderate time-stamp noise, and we revisit deployment implications (e.g., screening vs longitudinal monitoring) in the Discussion.
+
+\section{PPGR Phenotypes: Distribution and Core Characteristics}
+\label{sec:r_phenotypes}
+
+Using the analysis-ready event set (716 events), we compute PPGR summary features for each event and assign each event to one of three PPGR phenotypes via UMAP dimensionality reduction followed by $k$-means clustering ($k=3$) as described in Section~\ref{sec:m_phenotyping}. For clarity, we use semantically meaningful labels throughout this chapter:
+\textbf{High-response}, \textbf{Moderate-response}, and \textbf{Low-response} phenotypes (corresponding to the previous shorthand P0/P1/P2 used in preliminary analyses).
+
+\subsection{Phenotype Distribution Overview}
+\label{sec:r_pheno_distribution}
+
+Table~\ref{tab:phenotype_distribution} summarizes the event-level phenotype distribution and basic PPGR characteristics. Roughly one-third of events fall into each phenotype, with a slight tilt toward the High-response group, indicating that pronounced excursions are not rare in this free-living cohort. The three phenotypes are differentiated primarily by peak excursion magnitude and the degree of sustained late-phase elevation, with High-response events showing both higher peaks and substantially larger iAUC than Low-response events despite comparable logged carbohydrate amounts.
+
+\begin{table}[htbp]
+\centering
+\caption{Phenotype distribution and PPGR characteristics.}
+\label{tab:phenotype_distribution}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Phenotype} & \textbf{Events} & $\boldsymbol{\Delta g_{\max}}$ \textbf{(mg/dL)} & \textbf{iAUC} & \textbf{Carbs (g)} \\
+\midrule
+High-response & 277 (38.7\%) & 88.5 $\pm$ 45.9 & 5,035 $\pm$ 3,250 & 66.1 $\pm$ 42.6 \\
+Moderate-response & 198 (27.7\%) & 82.0 $\pm$ 27.6 & 4,969 $\pm$ 2,061 & 60.4 $\pm$ 35.2 \\
+Low-response & 241 (33.7\%) & 43.3 $\pm$ 13.5 & 1,876 $\pm$ 622 & 56.8 $\pm$ 32.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Response Magnitude and Heterogeneity}
+\label{sec:r_pheno_curves}
+
+To visualize how response magnitude varies within and across phenotypes, Figure~\ref{fig:phenotype_average_curves} summarizes the distributions of peak excursion $\Delta g_{\max}$ and iAUC using boxplots. High-response events exhibit both larger and more variable peaks and iAUC values than low-response events, with moderate-response events lying in between. Substantial within-phenotype spread remains, reinforcing that each phenotype captures a coarse region of PPGR behavior rather than a single canonical curve.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{phenotype_average_curves.png}
+\caption{Distributions of peak excursion ($\Delta g_{\max}$) and iAUC by PPGR phenotype. High-response events have the largest and most variable peak excursions and iAUC, moderate-response events are intermediate, and low-response events show smaller, more tightly clustered responses.}
+\label{fig:phenotype_average_curves}
+\end{figure}
+
+
+\section{Nutrition-Stratified and Nutrition-Matched Analyses}
+\label{sec:r_nutrition}
+
+A central challenge in interpreting free-living PPGR is disentangling \emph{meal composition effects} from \emph{individual metabolic sensitivity}. To reduce confounding by meal size, we conduct two complementary analyses: (i) nutrition-stratified summaries using logged macros, and (ii) nutrition-matched paired comparisons where events are matched to similar carbohydrate/calorie levels.
+
+\subsection{Macronutrients Across Phenotypes}
+\label{sec:r_macro_by_pheno}
+
+Figure~\ref{fig:phenotype_carbs_boxplot} summarizes carbohydrate intake by phenotype. High-response events tend to occur with slightly higher median carbohydrate loads, but the interquartile ranges overlap across phenotypes, indicating that meal size alone cannot explain the large differences in $\Delta g_{\max}$ and iAUC. In other words, carbohydrate amount contributes to peak magnitude, but phenotypes remain separable even when controlling for meal size (next subsection), suggesting that phenotypes capture response dynamics beyond raw intake.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{phenotype_carbs_boxplot.png}
+\caption{Carbohydrate amounts across PPGR phenotypes based on meal logs.}
+\label{fig:phenotype_carbs_boxplot}
+\end{figure}
+
+\subsection{Matched Pair Comparison: Isolating Response Shape}
+\label{sec:r_matched_pairs}
+
+We construct nutrition-matched pairs by selecting event pairs whose logged calories and carbohydrates differ by at most pre-specified tolerances (Section~\ref{sec:m_prelim}). Within matched pairs, we compare peak and late-phase features to assess whether sustained elevation persists even when meals are comparable in size. Figure~\ref{fig:nutrient_normalized_curves} shows that, even after normalizing curves by carbohydrate or calorie content, High-response events retain larger late-phase elevation than Low-response events, consistent with intrinsic differences in metabolic handling rather than only differences in portion size.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{normalized_curves_p0_vs_p2.png}
+\caption{Nutrient-normalized PPGR curves for nutrition-matched event pairs. Even after normalizing by meal size, high-response events tend to exhibit stronger late-phase elevation than low-response events.}
+\label{fig:nutrient_normalized_curves}
+\end{figure}
+
+\section{Clinical Associations and Validity Checks}
+\label{sec:r_clinical}
+
+We next test whether CGM-derived PPGR phenotypes are meaningfully associated with established clinical markers of dysglycemia. Specifically, we examine relationships with fasting glucose categories and continuous HbA1c / fasting glucose values, asking whether the coarse response patterns captured by the phenotypes align with conventional measures of metabolic risk.
+
+\subsection{Associations with Glycemic Status}
+\label{sec:r_status_assoc}
+
+Phenotype distribution differs significantly across fasting glucose categories ($\chi^2 = 16.966$, $p = 0.0020$, df = 4), indicating that phenotype assignments are not random with respect to clinical glycemic group. In addition, one-way ANOVA shows significant differences in HbA1c and fasting glucose across phenotypes (HbA1c: $F = 10.375$, $p = 0.0002$; fasting glucose: $F = 9.984$, $p = 0.0003$), supporting the clinical relevance of the CGM-derived phenotypes. Effect sizes are moderate rather than extreme, which is expected given the modest sample size and the coarse three-level phenotyping scheme, but the direction of differences is consistent across markers.
+
+A qualitative summary is that High-response phenotype events tend to occur more frequently among participants with higher HbA1c and fasting glucose, while Low-response phenotype events are more common among metabolically healthy participants. These findings suggest that PPGR phenotype profiles may serve as digital biomarkers that reflect underlying metabolic health and could complement traditional lab-based screening, even in the absence of an explicit clinical-validation figure.
+
+\section{Participant-Level Prediction and Risk Scoring (Exploratory)}
+\label{sec:r_participant_prediction}
+
+While event-level phenotypes characterize meal responses, many practical questions are participant-centric (e.g., screening for dysglycemia risk). We therefore perform an exploratory participant-level analysis by aggregating event-level PPGR features into participant summaries (means, standard deviations, phenotype proportions, and overall CGM variability), and training classifiers to predict clinical group labels.
+
+\subsection{Model Comparison and Feature Importance}
+\label{sec:r_model_comparison}
+
+We compare baseline and enriched models and report cross-validated performance. In preliminary experiments, adding a machine-learning re-ranking stage substantially improves event validation performance (precision $\approx 0.90$, recall $\approx 0.87$, F1 $\approx 0.88$) when PPGR features and macronutrients are used as inputs. Figure~\ref{fig:final_model_comparison} shows that, at the participant level, the Combined (Baseline + PPGR) model achieves reasonable but imperfect separation of Healthy, Pre-Diabetes, and Diabetes groups: most errors arise from confusion between adjacent categories (e.g., Healthy vs.\ Pre-Diabetes) rather than between Healthy and Diabetes. These results suggest that supervised filtering can reduce false positives while preserving high recall, and that PPGR-derived summaries carry clinically relevant information, though this thesis primarily focuses on the simpler CGM-only detector for interpretability and robustness.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{group_prediction_confusion_matrix.png}
+\caption{Confusion matrix for participant-level clinical group prediction (Healthy, Pre-Diabetes, Diabetes) using the Combined (Baseline + PPGR) model.}
+\label{fig:final_model_comparison}
+\end{figure}
+
+\subsection{Risk Score Prototype}
+\label{sec:r_risk_score}
+
+Finally, we construct a prototype risk score on a 0--4 scale by combining (i) the predicted probability of being non-healthy (pre-diabetes or T2D) from a binary classifier, and (ii) the participant's proportion of High-response phenotype events. This score is intended as a \emph{coarse} summary that could be mapped to monitoring intensity or trigger follow-up clinical assessment in future work, rather than as a calibrated diagnostic tool. In Figure~\ref{fig:risk_tiers}, higher-score tiers preferentially contain participants from the Pre-Diabetes and Diabetes groups, while lower-score tiers are enriched for Healthy participants, suggesting that even a simple aggregation of PPGR patterns can provide a useful risk-stratification signal.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{personalized_interventions_summary.png}
+\caption{Illustration of how phenotype profiles could be summarized into coarse risk tiers for future monitoring or intervention scenarios (exploratory; not clinically validated).}
+\label{fig:risk_tiers}
+\end{figure}
+
+
+\section{Robustness and Sensitivity Analysis}
+\label{sec:r_sensitivity}
+
+Because free-living CGM analyses can be sensitive to protocol choices (e.g., smoothing strength, detection thresholds, and matching tolerances), we evaluate robustness by varying key parameters and recomputing event extraction, PPGR features, and phenotype assignments. Overall, the main conclusions are stable: (i) the detector achieves moderate F1 with low participant burden, and (ii) phenotype-level patterns and clinical associations remain qualitatively consistent under reasonable parameter perturbations.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{task1_parameter_sensitivity.png}
+\caption{Sensitivity of nutrition-matched P0--P2 comparisons to matching tolerances. Left: effect size (Cohen's d) by calorie and carbohydrate tolerance. Right: number of matched P0--P2 pairs. Effect sizes remain stable ($\approx$0.6) across settings; looser tolerances yield more pairs.}
+\label{fig:param_sensitivity}
+\end{figure}
+
+Taken together, these results suggest that the proposed CGM-only pipeline can recover a substantial fraction of logged meals with moderate false-alarm burden, organize PPGR behavior into clinically meaningful phenotypes, and support coarse risk stratification at the participant level. At the same time, effect sizes are modest, and both detection and phenotyping depend on protocol choices and data quality, particularly in the presence of noisy free-living meal logs. The next chapter interprets these findings in more detail, emphasizing practical challenges, limitations, and avenues for future improvement.

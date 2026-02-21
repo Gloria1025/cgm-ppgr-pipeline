@@ -1,0 +1,1 @@
+Results were consistent after removing 5 subjects (12% of sample). The number of matched pairs changed by 14.0%, and key metrics (tailAUC difference ratio) remained stable, suggesting robustness to participant removal.

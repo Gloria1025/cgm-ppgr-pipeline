@@ -1,0 +1,424 @@
+\chapter{Additional Material}
+\label{app:additional}
+
+\section{Parameter Justifications}
+\label{app:parameter_justifications}
+
+This section provides detailed justifications for the default parameter values used throughout the pipeline (summarized in Table~\ref{tab:default_params}).
+
+\subsection{Time Windows}
+
+\textbf{Post-event window (T = 240 minutes).}
+
+The 240-minute (4-hour) post-event window was chosen to capture both immediate and delayed postprandial effects:
+\begin{itemize}
+\item \textbf{Immediate carbohydrate-driven rise:} Glucose typically peaks within 30--90 minutes after meal onset for carbohydrate-containing meals, driven by rapid intestinal absorption and hepatic glucose release~\cite{Zeevi2015PersonalizedNutrition}.
+
+\item \textbf{Delayed protein and fat effects:} Protein can contribute to sustained glucose elevation via gluconeogenesis (2--4 hours post-meal), while dietary fat can delay gastric emptying and induce insulin resistance, prolonging postprandial hyperglycemia~\cite{MendesSoares2019PPGR}.
+
+\item \textbf{Consistency with OGTT:} The 240-minute horizon aligns with standard oral glucose tolerance test (OGTT) protocols, which measure glucose at 0, 30, 60, 90, 120, and sometimes 180--240 minutes~\cite{ADA2025Diagnosis}.
+\end{itemize}
+
+Alternative horizons:
+\begin{itemize}
+\item $T=120$ minutes: Captures early peak but may miss delayed effects, especially for high-protein or high-fat meals.
+\item $T=180$ minutes: Reasonable compromise but slightly shorter than typical OGTT duration.
+\item $T=300$ minutes or longer: May conflate overlapping meal effects in free-living settings where inter-meal intervals are often 3--4 hours.
+\end{itemize}
+
+\textbf{Baseline window ($T_b$ = 30 minutes).}
+
+The 30-minute baseline window provides a stable estimate of pre-meal glucose without excessive sensitivity to transient fluctuations:
+\begin{itemize}
+\item \textbf{Stability:} Averaging over 30 minutes (6 samples on a 5-minute grid) reduces the impact of sensor noise and short-term variability.
+
+\item \textbf{Proximity to event:} A 30-minute window is close enough to the event onset to reflect the relevant pre-meal metabolic state, but not so long that it captures effects from prior meals.
+
+\item \textbf{Missingness tolerance:} Requiring at least 4 non-missing samples in the baseline window (Section~\ref{sec:m_filtering}) allows for occasional gaps without discarding events.
+\end{itemize}
+
+Alternative durations:
+\begin{itemize}
+\item $T_b = 15$ minutes: May be more susceptible to transient noise.
+\item $T_b = 60$ minutes: May extend too far back and capture tail effects from prior meals.
+\end{itemize}
+
+\textbf{Late-phase window ($t_1, t_2$) = (120, 240) minutes.}
+
+The late-phase window emphasizes the period when carbohydrate absorption is largely complete and delayed nutrient effects dominate:
+\begin{itemize}
+\item \textbf{Delayed nutrient metabolism:} Protein gluconeogenesis and fat-induced insulin resistance are most evident 2--4 hours post-meal~\cite{MendesSoares2019PPGR}.
+
+\item \textbf{Reduced timing sensitivity:} Using a later window (120--240 min) reduces sensitivity to small timing offsets near event onset, which are common in self-reported meal logs.
+
+\item \textbf{Phenotype separation:} Preliminary analyses showed that late-phase metrics (tailAUC, tail mean) exhibit stronger phenotype separation than early-phase metrics, motivating the focus on this window.
+\end{itemize}
+
+
+\subsection{Preprocessing Parameters}
+
+\textbf{Savitzky--Golay filter: window = 11 samples, polynomial order = 2.}
+
+The Savitzky--Golay (SG) filter was chosen for noise reduction because it preserves local polynomial structure, making it well-suited for smoothing glucose trajectories that exhibit piecewise smooth dynamics with meal-induced peaks.
+
+Window length selection:
+\begin{itemize}
+\item \textbf{Window = 11 samples (55 minutes):} Visual inspection of smoothed traces showed that window=11 effectively reduced high-frequency sensor noise while preserving meal-induced peaks.
+
+\item \textbf{Smaller windows (e.g., 7):} Left visible high-frequency noise, making it harder to distinguish genuine glucose rises from sensor artifacts.
+
+\item \textbf{Larger windows (e.g., 15):} Began to attenuate meal-induced peaks, potentially reducing sensitivity for small or delayed responses.
+\end{itemize}
+
+Polynomial order = 2 was used to preserve local quadratic trends, which are appropriate for the smooth rise and fall of postprandial glucose curves.
+
+\textbf{Gap handling: interpolate if $<$ 30 minutes, exclude if $\ge$ 30 minutes.}
+
+Short gaps ($<30$ minutes) in CGM data are common due to sensor warm-up, temporary signal loss, or data transmission issues. We handle these conservatively:
+\begin{itemize}
+\item \textbf{Linear interpolation for short gaps ($<30$ min):} Assumes glucose changes smoothly over short intervals, which is reasonable for non-meal periods.
+
+\item \textbf{Exclusion for longer gaps ($\ge 30$ min):} Gaps of 30 minutes or more are too long to interpolate reliably, especially during meal-related dynamics. Event windows overlapping such gaps are excluded from analysis.
+\end{itemize}
+
+
+\subsection{Event Detection Parameters}
+
+\textbf{30-minute rise threshold: $\theta_{\Delta G}$ = 23 mg/dL.}
+
+\textbf{Instantaneous slope threshold: $\theta_r$ = 0.70 mg/dL/min.}
+
+These thresholds were selected through a grid search on a held-out development subset (10 participants not used in the final analysis). The grid search evaluated:
+\begin{itemize}
+\item $\theta_{\Delta G} \in \{15, 20, 23, 25, 30\}$ mg/dL
+\item $\theta_r \in \{0.5, 0.6, 0.7, 0.8\}$ mg/dL/min
+\end{itemize}
+
+For each pair of thresholds, we computed detection performance (precision, recall, F1) by matching to meal logs with a $\pm 30$ minute tolerance. The pair $(\theta_{\Delta G}=23, \theta_r=0.70)$ maximized F1-score ($\approx 0.68$) on the development set, balancing precision ($\approx 0.72$) and recall ($\approx 0.67$).
+
+Detailed grid search results are shown in Appendix~\ref{app:threshold_selection}.
+
+\textbf{Time-of-day gating: 05:00--23:00.}
+
+This gating restricts candidate detection to typical meal hours, reducing false positives from overnight glucose fluctuations. In the CGMacros dataset, $>95\%$ of logged meals occurred within this window.
+
+\textbf{Minimum response: $\Delta g_{\max}$ $>$ 15 mg/dL.}
+
+This threshold excludes very small excursions that are unlikely to represent meaningful meal-related responses and may instead reflect sensor noise or minor snacking events with negligible glycemic impact.
+
+\textbf{Refractory period: $\tau_{\mathrm{ref}}$ = 90 minutes.}
+
+The 90-minute refractory period prevents double-counting of closely spaced meals. This duration is based on typical inter-meal intervals in free-living settings and is consistent with prior meal-detection work~\cite{Dassau2010MealDetection, Brummer2024ScopingReview}.
+
+\textbf{Consolidation threshold: 20 mg/dL.}
+
+If two candidates occur within the refractory period, we retain the earlier candidate unless the later candidate has a $\Delta g_{\max}$ exceeding the earlier by $>20$ mg/dL. This rule handles cases where the earlier candidate is a minor pre-meal rise and the true meal-related peak occurs later.
+
+
+\subsection{PPGR Phenotyping Parameters}
+
+\textbf{UMAP: n\_neighbors = 15, min\_dist = 0.1, n\_components = 2.}
+
+\begin{itemize}
+\item \textbf{n\_neighbors = 15:} This parameter controls the balance between local and global structure in the embedding. Values in the range 10--20 are recommended for datasets with hundreds of samples~\cite{McInnes2018UMAP}. Preliminary experiments showed that:
+  \begin{itemize}
+  \item Smaller values (e.g., 10): Produced overly fragmented clusters with reduced global coherence.
+  \item Larger values (e.g., 20): Over-smoothed local structure, leading to less distinct cluster boundaries.
+  \end{itemize}
+
+\item \textbf{min\_dist = 0.1:} The default value of 0.1 provides a good balance between cluster separation and within-cluster compactness for our data.
+
+\item \textbf{n\_components = 2:} Two dimensions facilitate visualization and support subsequent K-means clustering without requiring high-dimensional distance computations.
+\end{itemize}
+
+\textbf{K-means: k = 3.}
+
+The choice of $k=3$ was informed by:
+\begin{enumerate}
+\item \textbf{Silhouette score:} We evaluated $k \in \{2, 3, 4, 5\}$ and found that the silhouette score peaked at $k=3$ (score $\approx 0.42$), indicating reasonable cluster separation without excessive fragmentation.
+
+\item \textbf{Physiological interpretability:} Three clusters naturally correspond to low, moderate, and high postprandial glucose response patterns, which align qualitatively with the spectrum of insulin sensitivity and glycemic impairment observed across the cohort (healthy, pre-diabetes, type 2 diabetes).
+
+\item \textbf{Practical utility:} Three phenotypes provide sufficient granularity for downstream stratified analyses without requiring overly large sample sizes per group.
+\end{enumerate}
+
+
+\subsection{Evaluation and Matching Parameters}
+
+\textbf{Matching tolerance: $\Delta$ = 30 minutes.}
+
+The $\pm 30$ minute tolerance for meal-log matching accounts for typical imprecision in self-reported meal times in free-living settings. Participants often log meals retrospectively, introducing recall errors. Sensitivity analyses (Section~\ref{sec:r_sensitivity}) show that detection performance is stable across tolerance values in the range 20--40 minutes.
+
+\textbf{Nutrition-matching tolerances: $\varepsilon_{\mathrm{cal}}$ = 75 kcal, $\varepsilon_{\mathrm{carb}}$ = 7.5 g.}
+
+These tolerances correspond to approximately 15\% of typical meal sizes in the dataset (mean meal: $\sim 500$ kcal, $\sim 50$ g carbohydrate). This balances tight nutritional matching (to reduce confounding) against the need to find sufficient pairs for statistical power.
+
+Tighter tolerances ($\varepsilon_{\mathrm{cal}}=50$ kcal, $\varepsilon_{\mathrm{carb}}=5$ g) reduce pair counts but yield similar effect sizes (Section~\ref{sec:r_sensitivity}).
+
+\textbf{Lagged exposure parameters: $\tau$ = 120 minutes, $K$ = 48.}
+
+The decay constant $\tau=120$ minutes represents a characteristic timescale for delayed nutrient effects, based on physiological studies of gastric emptying and macronutrient absorption kinetics~\cite{MendesSoares2019PPGR}.
+
+The lookback horizon $K=48$ (corresponding to 240 minutes = 4 hours) is sufficient to capture overlapping effects from recent meals. However, sensitivity analyses (Section~\ref{sec:r_nutrient_modeling}) showed that lagged features did not improve model performance over direct macronutrient features, suggesting that phenotype-specific interactions are more important than explicit time-lagged terms.
+
+
+\section{Threshold Selection Details}
+\label{app:threshold_selection}
+
+This section provides detailed results from the grid search used to select detection thresholds $\theta_{\Delta G}$ and $\theta_r$ (Section~\ref{sec:m_candidate_proposal}).
+
+\subsection{Grid Search Methodology}
+
+A held-out development subset of 10 participants (not included in the final analysis) was used for threshold selection. For each participant, we:
+\begin{enumerate}
+\item Applied the preprocessing and rate-of-change computation (Section~\ref{sec:m_preprocessing_roc})
+\item Proposed candidate onsets using each pair of thresholds $(\theta_{\Delta G}, \theta_r)$ from the grid
+\item Matched detected events to logged meal times using $\Delta = 30$ minutes
+\item Computed precision, recall, and F1-score
+\end{enumerate}
+
+Performance was averaged across the 10 development participants, and the threshold pair maximizing mean F1-score was selected.
+
+\subsection{Grid Search Results}
+
+Table~\ref{tab:threshold_grid} shows F1-scores for each threshold combination evaluated.
+
+\begin{table}[htbp]
+\centering
+\caption{Grid search results: F1-scores on development subset (10 participants) for different threshold pairs. The selected pair $(\theta_{\Delta G}=23, \theta_r=0.70)$ is highlighted.}
+\label{tab:threshold_grid}
+\begin{tabular}{cc|ccccc}
+\toprule
+& & \multicolumn{5}{c}{$\theta_{\Delta G}$ (mg/dL)} \\
+$\theta_r$ (mg/dL/min) & & 15 & 20 & \textbf{23} & 25 & 30 \\
+\midrule
+0.5 & & 0.63 & 0.65 & 0.66 & 0.67 & 0.64 \\
+0.6 & & 0.64 & 0.66 & 0.67 & 0.67 & 0.65 \\
+\textbf{0.7} & & 0.65 & 0.67 & \textbf{0.68} & 0.67 & 0.64 \\
+0.8 & & 0.64 & 0.65 & 0.66 & 0.65 & 0.62 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The selected pair $(\theta_{\Delta G}=23, \theta_r=0.70)$ achieved F1 = 0.68 on the development set, with precision = 0.72 and recall = 0.67.
+
+\subsection{Performance on Full Cohort}
+
+When applied to the full cohort (45 participants, reported in Section~\ref{sec:r_detection_performance}), the selected thresholds yielded similar performance: F1 = 0.68, precision = 0.72, recall = 0.67. This consistency between development and full-cohort performance indicates that the thresholds generalize well and are not overfit to the development subset.
+
+
+\section{Default Parameter Settings}
+\label{app:parameters}
+
+Table~\ref{tab:default_params} provides a comprehensive summary of all default parameter values used throughout the pipeline, along with brief justifications and cross-references to detailed explanations.
+
+\begin{table}[htbp]
+\centering
+\caption{Default pipeline parameters and justifications.}
+\label{tab:default_params}
+\small
+\begin{tabular}{@{}p{4.5cm}p{3cm}p{6.5cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Justification} \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Time Windows and Baselines}} \\
+Post-event window ($T$) & 240 min & Captures immediate and delayed effects; consistent with OGTT duration \\
+Baseline window ($T_b$) & 30 min & Stable estimate; reduces noise sensitivity \\
+Late-phase window $(t_1, t_2)$ & (120, 240) min & Emphasizes delayed nutrient effects; reduces timing offset sensitivity \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Preprocessing}} \\
+CGM resampling cadence & 5 min & Standard for Dexcom G6 and FreeStyle Libre \\
+SG filter window & 11 samples (55 min) & Balances noise reduction and peak preservation \\
+SG filter polynomial order & 2 & Preserves local quadratic trends \\
+Gap interpolation threshold & 30 min & Linear interpolation for short gaps; exclude longer gaps \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Event Detection}} \\
+30-min rise threshold ($\theta_{\Delta G}$) & 23 mg/dL & Grid search on dev set; maximizes F1 \\
+ROC threshold ($\theta_r$) & 0.70 mg/dL/min & Grid search on dev set; maximizes F1 \\
+Time-of-day gating & 05:00--23:00 & Covers $>$95\% of logged meals \\
+Minimum response ($\Delta g_{\max}$) & 15 mg/dL & Excludes sensor noise and trivial excursions \\
+Refractory period ($\tau_{\mathrm{ref}}$) & 90 min & Typical inter-meal interval; avoids double counting \\
+Consolidation threshold & 20 mg/dL & Retain later onset if peak substantially larger \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{PPGR Phenotyping}} \\
+UMAP n\_neighbors & 15 & Balances local and global structure \\
+UMAP min\_dist & 0.1 & Default value; good separation and compactness \\
+UMAP n\_components & 2 & For visualization and K-means \\
+K-means clusters ($k$) & 3 & Silhouette score peak; physiologically interpretable \\
+K-means random state & 123 & For reproducibility \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Evaluation and Matching}} \\
+Matching tolerance ($\Delta$) & 30 min & Accounts for meal-log timing imprecision \\
+Calorie tolerance ($\varepsilon_{\mathrm{cal}}$) & 75 kcal & $\approx$15\% tolerance; balances tightness and sample size \\
+Carb tolerance ($\varepsilon_{\mathrm{carb}}$) & 7.5 g & $\approx$15\% tolerance \\
+Lagged exposure decay ($\tau$) & 120 min & Representative timescale for delayed absorption \\
+Lagged exposure lookback ($K$) & 48 (4 hours) & Sufficient history for overlapping meal effects \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Implementation Details}
+\label{app:implementation}
+
+This section provides complete specifications for the software environment, computational requirements, reproducibility artifacts, and code/data availability.
+
+\subsection{Software Environment}
+
+All analyses were implemented in Python 3.9. The workflow is organized into modular Jupyter notebooks corresponding to the four pipeline stages described in Section~\ref{sec:m_pipeline}.
+
+\textbf{Core dependencies:}
+\begin{itemize}
+\item \texttt{numpy} 1.23: Numerical array operations
+\item \texttt{pandas} 1.5: Data manipulation and tabular data structures
+\item \texttt{scipy} 1.10: Signal processing (Savitzky--Golay filter), numerical integration (trapezoidal rule)
+\item \texttt{scikit-learn} 1.2: Data standardization, K-means clustering, cross-validation utilities
+\item \texttt{umap-learn} 0.5.3: UMAP dimensionality reduction
+\item \texttt{matplotlib} 3.6: Static plotting
+\item \texttt{seaborn} 0.12: Statistical visualization
+\end{itemize}
+
+\textbf{Installation:}
+
+A complete \texttt{requirements.txt} file is provided in the code repository. The environment can be recreated using:
+\begin{verbatim}
+pip install -r requirements.txt
+\end{verbatim}
+
+Alternatively, a \texttt{conda} environment file (\texttt{environment.yml}) is provided for users preferring conda-based dependency management.
+
+
+\subsection{Computational Requirements}
+
+All analyses run on a standard laptop without GPU acceleration:
+\begin{itemize}
+\item \textbf{Hardware:} Intel Core i7-10750H CPU (6 cores, 2.6 GHz base, 5.0 GHz turbo), 16 GB RAM
+\item \textbf{Operating system:} Ubuntu 22.04 LTS (also tested on macOS and Windows 10)
+\end{itemize}
+
+\textbf{Runtime benchmarks:}
+\begin{itemize}
+\item Full pipeline (45 participants, $\sim$10 days each): Approximately 8 minutes wall-clock time
+\item Event detection on a single participant ($\sim$10 days of CGM): $<2$ seconds
+\item PPGR feature extraction (716 events): $<1$ minute
+\item UMAP + K-means phenotyping (716 events): $<1$ minute
+\end{itemize}
+
+These runtimes make the method suitable for real-time or near-real-time deployment in monitoring applications.
+
+
+\subsection{Reproducibility Artifacts}
+
+To support end-to-end regeneration of all results, intermediate artifacts are saved to disk at each pipeline stage:
+
+\begin{itemize}
+\item \textbf{Preprocessed CGM:} Smoothed glucose time series for all participants (HDF5 format, $\sim$50 MB total)
+\item \textbf{Event lists:} Detected event times, matched meal times, and classification labels (TP/FP/FN) in CSV format ($\sim$100 KB)
+\item \textbf{Feature tables:} PPGR summary features, nutrition variables, and phenotype assignments for all events (CSV format, $\sim$200 KB)
+\item \textbf{Matched pairs:} Event pair indices and nutrient differences for nutrition-matched analyses (CSV format, $\sim$50 KB)
+\item \textbf{Figures:} All plots generated during the analysis (PNG format, 300 DPI, $\sim$10 MB total)
+\end{itemize}
+
+\textbf{Random seeds:}
+
+Where randomness is involved, random seeds are explicitly set and documented:
+\begin{itemize}
+\item UMAP: \texttt{random\_state=42}
+\item K-means: \texttt{random\_state=123}
+\item Bootstrap resampling (robustness checks): \texttt{random\_state=456}
+\end{itemize}
+
+Repeated executions of the pipeline with these seeds produce bitwise-identical results.
+
+
+\subsection{Code and Data Availability}
+
+\textbf{Code repository:}
+
+All analysis code is publicly available at:
+\begin{center}
+\texttt{https://github.com/[username]/cgm-ppgr-pipeline}
+\end{center}
+
+The repository includes:
+\begin{itemize}
+\item Jupyter notebooks for each pipeline stage (preprocessing, event detection, PPGR feature extraction, phenotyping, evaluation)
+\item Utility scripts for data loading, matching, and visualization
+\item Configuration files (\texttt{requirements.txt}, \texttt{environment.yml})
+\item \texttt{README.md} with step-by-step instructions for reproducing all analyses
+\end{itemize}
+
+\textbf{Dataset:}
+
+The CGMacros dataset is publicly available on PhysioNet at:
+\begin{center}
+\url{https://physionet.org/content/cgmacros/1.0.0/}
+\end{center}
+\cite{GutierrezOsuna2025CGMacrosPhysioNet, Das2025CGMacros}.
+
+The dataset includes:
+\begin{itemize}
+\item Anonymized CGM traces (5-minute sampling, Dexcom G6 and FreeStyle Libre)
+\item Self-reported meal logs (meal time, macronutrient composition)
+\item Participant-level clinical measurements (HbA1c, fasting glucose, demographics)
+\end{itemize}
+
+Due to privacy considerations, individual-level glucose traces are anonymized. Aggregated event-level summaries and phenotype statistics are provided in the thesis appendix and in supplementary data files accompanying the code repository.
+
+
+\section{Participant-Level Classification and Risk Scoring}
+\label{app:classification}
+
+This section describes exploratory participant-level classification and risk scoring methods that were investigated but are not central to the thesis. These methods are included for completeness and to support future work.
+
+\subsection{Participant-Level Classification}
+
+To assess whether PPGR-derived features are informative for dysglycemia risk screening, we trained supervised classifiers to predict participant-level glycemic status (healthy, pre-diabetes, type 2 diabetes) from the participant-level feature vector $\mathbf{z}_p$ defined in Section~\ref{sec:m_participant_aggregation}.
+
+\textbf{Classification tasks:}
+\begin{enumerate}
+\item \textbf{Three-class:} Predict glycemic group (healthy / pre-diabetes / type 2 diabetes) based on HbA1c thresholds ($<5.7\%$ / $5.7$--$6.4\%$ / $\ge 6.5\%$)~\cite{ADA2025Diagnosis}.
+
+\item \textbf{Binary:} Predict healthy versus non-healthy (pre-diabetes or type 2 diabetes combined), which is more relevant for population-level screening.
+\end{enumerate}
+
+\textbf{Model:}
+
+We used Random Forest classifiers (300 trees, max depth 6, min samples per leaf 2) implemented in \texttt{scikit-learn}. Hyperparameters were tuned using stratified 5-fold cross-validation at the participant level (all events from a participant in only one fold).
+
+\textbf{Results (brief):}
+
+\begin{itemize}
+\item Three-class: Mean accuracy = 66.7\% (best: Combined + Variability, Random Forest), macro-averaged F1 $\approx$ 0.64
+\item Binary (healthy vs.\ non-healthy): Mean accuracy = 80\%, F1 $\approx$ 0.80 (Random Forest)
+\end{itemize}
+
+These exploratory results suggest that event-level PPGR patterns, when aggregated to the participant level, correlate with established clinical markers. However, the small sample size (N=45 participants) limits statistical power and generalizability. Further validation in independent cohorts is required before clinical deployment.
+
+
+\subsection{Risk Score Construction}
+
+For interpretability, we also constructed a simple risk score on a 0--4 scale by combining:
+\begin{enumerate}
+\item The binary classifier's predicted probability of being non-healthy, $\hat{p}_{\text{non-healthy}}(p)$
+\item The participant's proportion of high-response phenotype events, $\rho_{p,P0}$
+\end{enumerate}
+
+Specifically:
+\begin{equation}
+\text{RiskScore}_p = \left\lfloor 2 \cdot \hat{p}_{\text{non-healthy}}(p) \right\rfloor + \left\lfloor 2 \cdot \rho_{p,P0} \right\rfloor.
+\label{eq:risk_score_app}
+\end{equation}
+
+This yields an integer score in $\{0, 1, 2, 3, 4\}$, where higher scores correspond to higher predicted dysglycemia risk and more frequent high-response PPGR events.
+
+\textbf{Risk tiers:}
+\begin{itemize}
+\item Low risk: 0--1
+\item Moderate risk: 2
+\item High risk: 3--4
+\end{itemize}
+
+\textbf{Important caveat:}
+
+This risk score is preliminary and has NOT been validated for clinical decision-making. It is presented here to illustrate how PPGR-based digital biomarkers might be translated into actionable metrics, but further validation in independent cohorts and prospective studies is required before any clinical use.

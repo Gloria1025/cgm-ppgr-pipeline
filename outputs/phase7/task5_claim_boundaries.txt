@@ -1,0 +1,21 @@
+CLAIM BOUNDARIES AND LIMITATIONS
+======================================================================
+
+ASSOCIATION NOT CAUSATION
+----------------------------------------------------------------------
+Our analysis demonstrates associations between phenotypes and nutrient sensitivity. We do not claim causal relationships, as this is an observational study. Factors such as genetic predisposition, lifestyle, and environmental exposures may contribute to both phenotype classification and nutrient response patterns.
+
+Rationale: Critical for observational studies to avoid overclaiming
+
+LAG NOT DIGESTION
+----------------------------------------------------------------------
+Lagged macro features are statistical constructs that model delayed nutrient effects on glucose response. They do not represent direct measurements of nutrient digestion, absorption timing, or metabolic processes. These features capture aggregate delayed effects but cannot distinguish between different physiological mechanisms (e.g., protein gluconeogenesis vs. delayed insulin response).
+
+Rationale: Prevents reviewers from interpreting lagged features as direct physiological measurements
+
+PPGR DIGITAL PROXY
+----------------------------------------------------------------------
+Postprandial glucose response (PPGR) curves are digital proxies for physiological processes. They reflect glucose metabolism patterns as measured by continuous glucose monitors but do not directly measure underlying biological mechanisms such as insulin secretion, glucose uptake rates, or hormone interactions. Shape differences in PPGR curves indicate differential metabolic patterns but do not specify the exact biological pathways involved.
+
+Rationale: Clarifies that CGM-derived phenotypes are proxies, not direct measurements
+

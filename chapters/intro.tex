@@ -1,0 +1,57 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Background and Importance}
+\label{sec:intro_background}
+
+% Paragraph 1: diabetes & prediabetes as a growing public health burden
+% Mention prevalence / underdiagnosis / long-term complications (use citations)
+Diabetes and prediabetes represent a major and growing public health challenge. Globally, the number of adults living with diabetes is in the hundreds of millions and continues to rise, contributing to substantial morbidity, mortality, and health expenditure \cite{IDF2024Facts, Sun2022IDFAtlas}. Importantly, the early disease stage is often silent: many individuals with prediabetes are unaware of their condition, delaying timely lifestyle or clinical interventions \cite{CDC2024Prediabetes, CDC2024ReportCard}. Because progression from prediabetes to type 2 diabetes can often be slowed or prevented, improving early detection and actionable monitoring has significant individual and societal value \cite{CDC2024Prediabetes}.
+
+
+% Paragraph 2: standard clinical diagnosis workflow and limitations
+% Fasting glucose, HbA1c, OGTT: what they measure, why OGTT burdensome
+In current clinical practice, diabetes is commonly diagnosed using fasting plasma glucose (FPG), glycated hemoglobin (HbA1c), and/or an oral glucose tolerance test (OGTT) \cite{ADA2025Diagnosis, WHOHbA1c2011, ClevelandClinicFastingBloodSugar, MayoClinicDiabetesDiagnosis}. FPG and HbA1c are convenient and widely used, but they provide only sparse snapshots (FPG) or an aggregated long-term estimate (HbA1c) of glycemic exposure \cite{ADA2025Diagnosis, WHOHbA1c2011}. OGTT offers a more dynamic probe of glucose regulation by measuring the body's response to a standardized glucose load, yet it is time-consuming and burdensome for both patients and clinics, which limits its scalability in routine screening and longitudinal monitoring \cite{ADA2025Diagnosis}. As a result, there is practical demand for lower-burden approaches that can reflect daily-life glycemic dynamics more continuously than intermittent clinic-based tests.
+
+% Paragraph 3: why continuous monitoring matters
+% CGM as an opportunity to capture daily-life dynamics and variability
+% Bridge to PPGR and metabolic phenotyping idea
+Continuous glucose monitoring (CGM) provides high-frequency glucose readings in free-living settings, typically every 1--5 minutes, enabling the characterization of within-day variability and responses to meals, activity, and sleep \cite{Spanakis2023CGMConsensus, DexcomG6HowItWorks}. With increasing availability of CGM in research and consumer-facing contexts, CGM-derived metrics and postprandial glucose responses (PPGRs) are being explored as potential digital biomarkers for personalized nutrition and metabolic health assessment \cite{Zeevi2015PersonalizedNutrition, MendesSoares2019PPGR, Miller2023CGMRiskAssessment, Gottfried2022CGMPrediabetesProtocol}. However, extracting interpretable and reproducible signals from free-living CGM remains challenging because real-world eating events are irregular, meal logs are incomplete, and glycemic responses vary widely across individuals \cite{Brummer2024ScopingReview}.
+
+
+\section{Current Practice and Research Landscape}
+\label{sec:intro_landscape}
+
+% Paragraph 1: clinical practice status quo 
+In routine clinical care, glycemic status is most commonly assessed using intermittent measurements such as fasting plasma glucose (FPG) and glycated hemoglobin (HbA1c), with the oral glucose tolerance test (OGTT) serving as a more dynamic but less frequently used diagnostic tool \cite{ADA2025Diagnosis, WHOHbA1c2011}. These tests are well-established and actionable, but they provide limited information about how glucose fluctuates within daily life. HbA1c summarizes average exposure over weeks to months, while FPG offers a single time-point snapshot. OGTT can reveal impaired glucose tolerance by probing a standardized challenge, yet it is time-consuming and inconvenient, which reduces its feasibility for large-scale or repeated screening \cite{ADA2025Diagnosis}. As a result, early dysglycemia can remain undetected, and longitudinal changes in day-to-day responses to meals and behaviors are difficult to observe using clinic-only assessments.
+
+% Paragraph 2: research trend: CGM + diet logs, PPGR, and meal/eating detection
+With the increased availability of continuous glucose monitoring (CGM), research has shifted toward characterizing free-living glycemic dynamics at a finer temporal resolution \cite{Spanakis2023CGMConsensus, Shah2019HealthyCGMProfiles, Sofizadeh2020ReferenceCGMMetrics}. A prominent line of work studies postprandial glucose responses (PPGRs) and their heterogeneity across individuals, motivating personalized nutrition and data-driven dietary recommendations \cite{Zeevi2015PersonalizedNutrition, MendesSoares2019PPGR}. In many such studies, detailed diet logs are used to anchor meal times and meal composition, enabling controlled PPGR extraction and modeling. However, diet logging is labor-intensive and often incomplete in real-world settings, which creates a practical bottleneck for scaling PPGR-based monitoring beyond research contexts. This has motivated complementary efforts that attempt to infer eating events from biosignals (including CGM-only approaches), while acknowledging that glucose is an indirect marker with inherent physiological delay \cite{Brummer2024ScopingReview}.
+
+
+% Paragraph 3: key challenge: protocol heterogeneity (ground truth, matching windows, metrics)
+Although performance numbers are frequently reported for meal/eating detection, direct comparison across papers is difficult because evaluation protocols vary substantially. Studies differ in (i) how ``ground truth'' is defined (observed meals vs self-report vs proxies such as meal announcements or insulin boluses), (ii) what constitutes an event (meal onset vs eating occasion vs window-based classification), (iii) how detections are matched to true meals (tolerance windows, refractory periods, merging rules), and (iv) which metrics are emphasized (F1-score, false positives per day, and detection delay) \cite{Brummer2024ScopingReview}. These differences are not merely reporting choices---they can materially change measured sensitivity, precision, and alarm burden even for the same underlying algorithm. Therefore, a practical thesis that aims to develop a reproducible pipeline should prioritize explicit definitions, transparent protocols, and robustness checks over headline ``best'' performance claims.
+
+
+\section{Thesis Objectives and Contributions}
+\label{sec:intro_objectives}
+
+This thesis investigates how free-living CGM data can be used to extract and characterize postprandial glucose responses (PPGRs) in a reproducible way, and how PPGR patterns relate to meal composition and glycemic status when dietary logs are available for external validation. Rather than proposing a highly novel modeling architecture, the emphasis is on establishing a transparent pipeline, clearly defined evaluation protocols, and interpretable summaries that support downstream metabolic phenotyping.
+
+The contributions of this thesis are:
+\begin{itemize}
+  \item A clearly defined workflow for PPGR extraction from free-living CGM, including baseline correction and interpretable curve features.
+  \item A protocol-driven evaluation using meal logs for external validation, with explicit matching rules and complementary metrics.
+  \item Sensitivity analyses that assess robustness to key design choices (e.g., smoothing, thresholds, and time-window definitions).
+  \item Exploratory analyses summarizing heterogeneity of PPGR patterns and their association with nutrition variables when available.
+\end{itemize}
+
+Rather than proposing a highly novel modeling architecture, the emphasis is on establishing a transparent, reproducible pipeline that supports downstream metabolic phenotyping and can operate on CGM alone at inference time. This positioning aligns with the practical needs of free-living metabolic monitoring, where scalability, interpretability, and protocol clarity are often as important as incremental accuracy improvements.
+
+
+\section{Thesis Organization}
+\label{sec:intro_organization}
+
+Chapter~\ref{ch:relatedwork} reviews prior work on CGM-based assessment of eating events and PPGR analysis, organizing methods by input modalities and highlighting comparability issues. Chapter~\ref{ch:methods} presents the definitions, pipeline design, and evaluation protocols used in this thesis. Chapter~\ref{ch:results} reports dataset-level descriptive statistics and empirical results, including validation and sensitivity analyses. Chapter~\ref{ch:discussion} discusses limitations, interpretation, and practical implications. Chapter~\ref{ch:conclusion} concludes with a summary and potential future directions.
+
+Together, these chapters move from context and prior work to a concrete experimental paradigm and its empirical evaluation. The next chapter, \emph{Background and Preliminary Studies}, situates the proposed pipeline within existing CGM and PPGR literature and clarifies how earlier findings motivate the specific design choices made in this thesis.

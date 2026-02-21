@@ -1,0 +1,255 @@
+\documentclass[11pt,a4paper,oneside]{report}
+
+% If you get an error that says you need to use LuaLaTex or XeLateX, you will need to change your compiler.  In Overleaf, this is done in the menu (upper left) which will open a drop down menu where you can change the default compiler to XeLaTeX.  This is necessary to support the special fonts.
+
+\usepackage{amsmath,amssymb}
+\usepackage{parskip}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{longtable,booktabs,array}
+
+
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\sffamily\bfseries\huge}
+  {\Large \chaptertitlename\ \thechapter}
+  {2ex}
+  {\titlerule
+   \vspace{1ex}%
+   \filright\MakeUppercase}
+  [\vspace{1ex}%
+\titlerule]
+\titleformat{\section}{\normalfont\sffamily\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\sffamily\large\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalfont\sffamily\normalsize\bfseries}{\thesubsubsection}{1em}{}
+
+\usepackage[style=numeric-comp, url=false]{biblatex}
+\addbibresource{bibfile.bib}
+
+% \usepackage[no-math]{fontspec}
+
+\newcommand{\instructions}[1]{{\color{black}\itshape #1}}
+
+\usepackage{upquote}
+\usepackage[allcolors=blue,colorlinks=true]{hyperref}
+\usepackage{xurl}
+\usepackage{microtype}
+\usepackage{bookmark}
+\usepackage{calc}
+\usepackage{etoolbox}
+
+\urlstyle{same}
+
+\setcounter{secnumdepth}{1}
+\usepackage{tikz} \usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+% Standard (full-resolution): use outputs/phase5,6,7
+\graphicspath{{outputs/phase5/}{outputs/phase6/}{outputs/phase7/}}
+% Overleaf (compressed, avoids timeout): swap the line above for:
+% \graphicspath{{outputs/overleaf/phase5/}{outputs/overleaf/phase6/}{outputs/overleaf/phase7/}}
+
+% =============================================================================
+% BATCH COMPILATION: Uncomment ONE line below (MUST stay before \begin{document})
+% to compile only specific chapters. Leave all commented for full document.
+% =============================================================================
+% \includeonly{chapters/intro}
+% \includeonly{chapters/relatedwork}
+% \includeonly{chapters/methods}
+% \includeonly{chapters/results}
+% \includeonly{chapters/discussion}
+% \includeonly{chapters/conclusions}
+% \includeonly{chapters/references}
+% \includeonly{chapters/appendix}
+
+\begin{document}
+
+% Author name (capitalized in its regular way)
+\newcommand{\authorname}{Jiayu Gao}
+
+% Title (cannot exceed three lines)
+\newcommand{\thetitle}{A Reproducible Pipeline for Postprandial Glucose Response Extraction and Phenotyping Using Free-Living CGM Data}
+
+% Date of submission with normal capitalization. Use the format January 29, 2022.
+\newcommand{\submissiondate}{March 8, 2026}
+
+% Mentor: First Name Last Name (normal capitalization)
+\newcommand{\mentor}{Peng Sun, Ph.D.}
+
+% Academic Unit (no abbreviations)
+\newcommand{\academicunit}{Division of Natural and Applied Sciences}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% DO NOT CHANGE DIRECTLY THE CONTENTS OF THE TITLE PAGE.
+%% TO CUSTOMIZE THE TITLE PAGE CHANGE THE DEFINITIONS OF THE COMMANDS
+%% \authorname, \thetitle, \submissiondate, \mentor, \academicunit
+
+\begin{titlepage}
+
+\vspace*{\bigskipamount}
+
+\begin{center}
+{\sffamily\LARGE\bfseries\MakeUppercase\thetitle\par}
+
+\bigskip
+
+by
+
+\bigskip
+
+{\Large \authorname}
+
+\bigskip
+
+Signature Work Product, in partial fulfillment of the \\
+Duke Kunshan University Undergraduate Degree Program
+
+\bigskip
+
+\emph{\submissiondate}
+
+\bigskip
+
+Signature Work Program \\
+Duke Kunshan University
+
+\end{center}
+
+\vfill
+
+\textbf{\textsf{APPROVALS}}
+
+\bigskip\bigskip\bigskip
+\hrule
+
+Mentor: \mentor, \academicunit
+
+\bigskip\bigskip\bigskip
+\hrule
+
+
+\end{titlepage}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Front matter
+\clearpage
+\pagenumbering{roman}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\setcounter{tocdepth}{0} % Only top-level units (chapters) should appear in the TOC
+\tableofcontents
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Continuous glucose monitoring (CGM) offers high-frequency glucose readings in free-living settings and enables characterization of postprandial glucose responses (PPGRs) for metabolic phenotyping and personalized nutrition. However, extracting interpretable, reproducible signals remains challenging: meal logs are often incomplete, evaluation protocols vary widely, and cross-study comparison is hindered by heterogeneous definitions of ground truth and detection metrics.
+
+This thesis develops and evaluates a reproducible pipeline for PPGR extraction and phenotyping from free-living CGM data. The pipeline comprises preprocessing, CGM-only meal-event detection, baseline-corrected PPGR feature extraction, and clustering into interpretable response phenotypes. Using the CGMacros dataset, we apply the pipeline end-to-end and validate detections against self-reported meal logs. The detector achieves moderate precision and recall with a low false-positive rate per day. Phenotypes show consistent associations with HbA1c and fasting glucose, and nutrition-matched analyses suggest that intrinsic metabolic sensitivity contributes meaningfully beyond meal size alone. Sensitivity analyses demonstrate robustness to reasonable parameter choices.
+
+We conclude that a transparent, CGM-only pipeline can recover clinically relevant PPGR patterns from noisy free-living data, supporting low-burden metabolic monitoring. The framework provides explicit protocol specifications and a starting point for standardized evaluation in future studies.
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter*{Acknowledgements}
+\label{acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+
+I am deeply grateful to my thesis mentor, Peng Sun, for his guidance throughout this project. His expertise in data science shaped the questions we asked and the methods we chose; my interest in metabolic health and CGM-based phenotyping grew in parallel and led to the focus of this work. I thank him for his patience, constructive feedback, and encouragement.
+
+I would like to thank Duke University's Big Ideas Lab---its principal investigator, manager, and colleagues---for inspiring this research direction. The original idea emerged from our shared interest in studying continuous glucose monitoring and other wearable data within the AI-READI dataset. That collaborative context motivated the pipeline and evaluation framework developed in this thesis.
+
+I also thank the contributors of the CGMacros dataset for making their data publicly available; it served as the primary testbed for this work. This research was conducted under Duke University IRB protocol [INSERT: IRB number]. [INSERT: any funding sources, e.g., SELF, SRS, SW Grants, or specific grant numbers, if applicable.]
+
+There is much I have not yet done, but I have also accomplished a great deal. As the saying goes: 志之所趋，无远弗届，穷山距海，不能限也---where determination leads, no distance is too far; mountains and seas cannot limit it. With the support of those who have helped me reach for the clouds, I hope to tread through the snow to the summit. 众人扶我凌云志，我亦欲踏雪至山巅.
+
+I thank my family and friends for their support during my undergraduate years at Duke Kunshan University.
+
+\newpage
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+
+\begin{longtable}{@{}p{3.5cm}p{10.5cm}@{}}
+\toprule
+\textbf{Abbreviation} & \textbf{Meaning} \\
+\midrule
+\endfirsthead
+
+\multicolumn{2}{l}{\textit{Continued from previous page}} \\
+\toprule
+\textbf{Abbreviation} & \textbf{Meaning} \\
+\midrule
+\endhead
+
+\midrule
+\multicolumn{2}{r}{\textit{Continued on next page}} \\
+\endfoot
+
+\bottomrule
+\endlastfoot
+
+ADA & American Diabetes Association \\
+AP & Artificial pancreas \\
+AUC & Area under the curve \\
+CGM & Continuous glucose monitoring \\
+FP/day & False positives per day \\
+FPG & Fasting plasma glucose \\
+HbA1c & Glycated hemoglobin (hemoglobin A1c) \\
+iAUC & Incremental area under the curve \\
+IDF & International Diabetes Federation \\
+OGTT & Oral glucose tolerance test \\
+PPGR & Postprandial glucose response \\
+ROC & Rate of change \\
+T1D & Type 1 diabetes \\
+T2D & Type 2 diabetes \\
+TTP & Time to peak \\
+UMAP & Uniform Manifold Approximation and Projection \\
+\addlinespace
+\end{longtable}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Add captions to your figures for them to appear in the List of Figures.
+% Alternatively, comment out the next two lines if there are no tables 
+% in your document.
+\addcontentsline{toc}{chapter}{List of Figures}
+\setcounter{tocdepth}{1}
+\listoffigures\newpage
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Add captions to your tables for them to appear in the List of Tables.
+% Alternatively, comment out the next two lines if there are no tables 
+% in your document.
+\addcontentsline{toc}{chapter}{List of Tables}
+\setcounter{tocdepth}{1}
+\listoftables\newpage
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Main matter
+\clearpage
+\pagenumbering{arabic}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\include{chapters/intro}
+\include{chapters/relatedwork}
+\include{chapters/methods}
+\include{chapters/results}
+\include{chapters/discussion}
+\include{chapters/conclusions}
+\include{chapters/references}
+
+\appendix
+\include{chapters/appendix}
+
+\end{document}
